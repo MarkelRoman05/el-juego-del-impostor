@@ -16,7 +16,7 @@
     <div class="reveal-impostor">
         <div class="impostor-emoji"><impostor-icon name="detective" /></div>
         <div class="who">{{ (reveal.impostors ?? []) | names }}</div>
-        <div class="sub">era el impostor</div>
+        <div class="sub">{{ (reveal.impostors?.length ?? 0) > 1 ? 'eran los impostores' : 'era el impostor' }}</div>
         <div class="word-box">
             <p class="eyebrow">LA PALABRA ERA</p>
             <div class="word">{{ reveal.word }}</div>
@@ -31,5 +31,7 @@
         Nueva partida</button>
     }
 
-    <p class="hint">@if (!isHost()) { Esperando al host... }</p>
+    @if (!isHost()) {
+        <p class="hint hint-box">Esperando a que el host inicie una nueva partida...</p>
+    }
 </section>}
