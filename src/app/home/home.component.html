@@ -9,30 +9,36 @@
     <h1>El Impostor</h1>
   </header>
   <div class="card form-card">
-    <label for="name">Nombre</label>
-    <div class="name-wrapper">
-      <input id="name" class="name-input" [(ngModel)]="name" maxlength="20" placeholder="Escribe un nombre..."
-        autocomplete="off" (keydown.enter)="create()">
-      @if (name) {
-      <button type="button" class="btn-clear" (click)="name = ''" aria-label="Borrar nombre">
-        <impostor-icon name="cross" /></button>
-      }
+    <div class="field-group">
+      <label for="name" class="field-label">Tu nombre</label>
+      <div class="name-wrapper" [class.has-value]="!!name">
+        <impostor-icon name="players" class="field-icon" />
+        <input id="name" class="name-input" [(ngModel)]="name" maxlength="20" placeholder="Escribe un nombre..."
+          autocomplete="off" (keydown.enter)="create()">
+        @if (name) {
+        <button type="button" class="btn-clear" (click)="name = ''" aria-label="Borrar nombre">
+          <impostor-icon name="cross" /></button>
+        }
+      </div>
     </div>
-    <button class="btn primary big play-create-btn" (click)="create()"><impostor-icon name="game" /> Crear
-      partida</button>
+    <button class="btn primary big play-create-btn" type="button" (click)="create()"><impostor-icon name="game" /> Crear
+      sala</button>
     <div class="divider"><span>o únete con un código</span></div>
     <div class="join-block">
       <div class="code-head">
         <label for="code" class="code-label">Código de sala</label>
-        <button class="code-clear" type="button" (click)="code = ''" [disabled]="!code" aria-label="Limpiar código">
-          <impostor-icon name="cross" /> Borrar código
+        @if (code) {
+        <button class="code-clear" type="button" (click)="code = ''" aria-label="Limpiar código">
+          <impostor-icon name="cross" /> Borrar
         </button>
+        }
       </div>
       <div class="join-row">
         <div class="code-field">
           <div class="code-slots">
             @for (i of [0, 1, 2, 3]; track i) {
             <span class="code-slot"
+              [class.code-slot--filled]="!!code[i]"
               [class.code-slot--active]="codeFocused() && i === (code.length < 4 ? code.length : 3)">{{ code[i] || ""
               }}</span>
             }
@@ -41,7 +47,7 @@
             maxlength="4" (focus)="codeFocused.set(true)" (blur)="codeFocused.set(false)" aria-label="Código de sala"
             autocomplete="off" (keydown.enter)="join()">
         </div>
-        <button class="btn secondary" (click)="join()"><impostor-icon name="logout" /> Unirse</button>
+        <button class="btn secondary join-btn" type="button" (click)="join()"><impostor-icon name="logout" /> Unirse</button>
       </div>
     </div>
   </div>
@@ -66,16 +72,17 @@
     <div class="help-body">
       <section class="help-section">
         <h3>1. Pon tu nombre</h3>
-        <p>Escribe un nombre (hasta 20 caracteres) para identificarte en la partida. No hay que registrarse.</p>
+        <p>Escribe un nombre (hasta 20 caracteres) para identificarte en la sala.</p>
       </section>
       <section class="help-section">
         <h3>2. Crea una sala o únete a una existente</h3>
-        <p>Pulsa <strong>Crear partida</strong>. Serás el anfitrión y obtendrás un código de 4 letras o números para
+        <p>Pulsa <strong>Crear sala</strong>. Serás el anfitrión y obtendrás un código de 4 letras o números para
           compartir con tus amigos.</p>
         <p>Si alguien ya creó una, pídele que te comparta o te diga el código de 4 caracteres. Introdúcelo y pulsa
           <strong>Unirse</strong>.
-        </p>
-        <p><b>Nota: </b>Si el anfitrión no quiere jugar, puede crear una partida y hostearla él sin jugar.</p>
+        </p><br>
+        <p>Si el anfitrión no quiere jugar, puede crear una sala y hostear él la partida sin jugar. De esta forma, el
+          anfitrión puede elegir qué palabra usar en la partida.</p>
       </section>
       <section class="help-section">
         <h3>3. Empieza la partida</h3>
@@ -86,10 +93,10 @@
         <h3>4. Juega y descubre al impostor</h3>
         <p>Turno a turno, cada jugador dice una palabra o pista relacionada sin revelarla. Empieza hablando quien se
           indique arriba.
-          Observa, debate y al final de cada ronda, votáis quién creéis que es el impostor.
+          Observa, debate y al final de cada ronda, votáis quién creéis que es el impostor. Se va eliminando a un jugador por ronda.
           Si no lo descubrís, seguís jugando hasta que el impostor acierte la palabra o se le descubra. Una vez acabada
           la ronda,
-          el anfitrión puede iniciar otra ronda con la misma sala y jugadores.
+          el anfitrión puede iniciar otra ronda con una nueva palabra y con la misma sala y jugadores.
         </p>
       </section>
     </div>

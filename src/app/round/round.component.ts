@@ -33,13 +33,18 @@ export class RoundComponent {
   }
   holdStart(event: Event): void {
     event.preventDefault();
+    if (event instanceof PointerEvent && event.currentTarget instanceof Element) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {}
+    }
     this.revealed.set(true);
   }
   holdEnd(): void {
     this.revealed.set(false);
   }
   async finishGame(): Promise<void> {
-    if (await this.confirm.ask("¿Confirmar que quieres finalizar la sesión?")) {
+    if (await this.confirm.ask("¿Confirmas que quieres finalizar la sesión?")) {
       this.game.markImpostor();
     }
   }
@@ -49,6 +54,14 @@ export class RoundComponent {
   }
 
   @HostListener("window:pointerup") onPointerUp(): void {
+    this.holdEnd();
+  }
+
+  @HostListener("window:pointercancel") onPointerCancel(): void {
+    this.holdEnd();
+  }
+
+  @HostListener("window:blur") onWindowBlur(): void {
     this.holdEnd();
   }
 }

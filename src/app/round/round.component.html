@@ -8,10 +8,10 @@
                 player.id !== game.me()) {<button class="more" (click)="openMenu(player)" [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
         </div>
     </div>
-    <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     <div class="code-box compact">
         <p class="eyebrow">CÓDIGO DE SALA: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
+    <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     @if (game.starter(); as starter) {
     <div class="starter-banner">
         <span class="starter-mic"><impostor-icon name="mic" /></span>
@@ -52,7 +52,7 @@
     } @else {
     <div class="hold-card" role="button" tabindex="0"
         [attr.aria-label]="revealed() ? 'Palabra secreta visible' : 'Mantén pulsado para ver la palabra'"
-        [class.revealed]="revealed()" (pointerdown)="holdStart($event)" (pointerleave)="holdEnd()"
+        [class.revealed]="revealed()" (pointerdown)="holdStart($event)"
         (pointercancel)="holdEnd()" (keydown.space)="holdStart($event)" (keyup.space)="holdEnd()"
         (keydown.enter)="revealed.set(!revealed())" (contextmenu)="$event.preventDefault()"
         (selectstart)="$event.preventDefault()">

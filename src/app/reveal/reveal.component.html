@@ -1,37 +1,39 @@
-@if (game.reveal(); as reveal) {<section class="view active">
+@if (game.reveal(); as reveal) {
+<section class="view active">
     <div class="players-bar">
         <p class="players-label">Jugadores ({{ game.room()?.players?.length }})</p>
         <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
                 [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
                     [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
                     class="badge">HOST</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
-                player.id !== game.me()) {<button class="more" (click)="openMenu(player)" [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
+                player.id !== game.me()) {<button class="more" (click)="openMenu(player)"
+                    [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
         </div>
     </div>
     <div class="code-box compact">
         <p class="eyebrow">CÓDIGO DE SALA: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
-    <h2><impostor-icon name="detective" /> Fin de la partida</h2>
-    <impostor-elapsed [ms]="game.reveal()?.durationMs ?? null" class="elapsed-reveal" />
+    <impostor-elapsed [ms]="game.reveal()?.durationMs ?? null" class="elapsed-above-code" />
     <div class="reveal-impostor">
-        <div class="impostor-emoji"><impostor-icon name="detective" /></div>
-        <div class="who">{{ (reveal.impostors ?? []) | names }}</div>
-        <div class="sub">{{ (reveal.impostors?.length ?? 0) > 1 ? 'eran los impostores' : 'era el impostor' }}</div>
+        <div class="reveal-top">
+            <span class="reveal-badge">Fin de la partida</span>
+            <div class="reveal-avatar"><impostor-icon name="detective" /></div>
+            <div class="who">{{ (reveal.impostors ?? []) | names }}</div>
+            <div class="sub">{{ (reveal.impostors?.length ?? 0) > 1 ? 'eran los impostores' : 'era el impostor' }}</div>
+        </div>
         <div class="word-box">
             <p class="eyebrow">LA PALABRA ERA</p>
             <div class="word">{{ reveal.word }}</div>
             @if (reveal.info) {
-                <p class="info-extra">{{ reveal.info }}</p>
+            <p class="info-extra">{{ reveal.info }}</p>
             }
-            <p class="category">Categoría: {{ reveal.category }}</p>
+            <div class="category-chip">Categoría: {{ reveal.category }}</div>
         </div>
     </div>
     @if (isHost()) {
-    <button class="btn primary big" (click)="game.nextRound()"><impostor-icon name="plus" />
+    <button class="btn primary big reveal-next-btn" (click)="game.nextRound()"><impostor-icon name="plus" />
         Nueva partida</button>
-    }
-
-    @if (!isHost()) {
-        <p class="hint hint-box">Esperando a que el host inicie una nueva partida...</p>
+    } @else {
+    <p class="hint hint-box">Esperando a que el host inicie una nueva partida...</p>
     }
 </section>}

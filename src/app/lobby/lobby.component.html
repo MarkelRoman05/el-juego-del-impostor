@@ -1,24 +1,30 @@
 <section class="view active">
     <div class="card lobby-card">
         <div class="code-box">
-            <p class="eyebrow">CÓDIGO DE SALA</p>
+            <div class="code-meta">
+                <p class="eyebrow">CÓDIGO DE SALA</p>
+                <span class="code-value">{{ game.room()?.code }}</span>
+            </div>
             <div class="code">
                 <button class="copy-icon" (click)="game.copyCode()"
                     [attr.aria-label]="'Copiar el código ' + game.room()?.code"><impostor-icon
                         name="clipboard" /></button>
-                <span class="code-value">{{ game.room()?.code }}</span>
                 <button class="copy-icon" (click)="game.shareLink()"
                     aria-label="Compartir enlace de la sala"><impostor-icon name="share" /></button>
             </div>
         </div>
-        <p class="players-label"><impostor-icon name="players" /> Jugadores
-            [{{ game.room()?.players?.length }}]</p>
-        <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
-                [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
-                    [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
-                    class="badge">HOST</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
-                player.id !== game.me()) {<button class="more" (click)="openMenu(player)"
-                    [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
+        <div class="lobby-section">
+            <div class="section-head">
+                <p class="players-label"><impostor-icon name="players" /> Jugadores</p>
+                <span class="count-pill">{{ game.room()?.players?.length }}</span>
+            </div>
+            <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
+                    [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
+                        [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
+                        class="badge">HOST</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
+                    player.id !== game.me()) {<button class="more" (click)="openMenu(player)"
+                        [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
+            </div>
         </div>
         <div class="config">
             <div class="config-row"><span><impostor-icon name="detective" /> Impostores</span>
@@ -27,7 +33,7 @@
                         [disabled]="game.room()!.config.impostors <= 1"
                         (click)="setConfig('impostors', game.room()!.config.impostors - 1)"><impostor-icon
                             name="minus" /></button>}
-                    <b style="font-size: medium;">{{ game.room()?.config?.impostors }}</b>
+                    <b>{{ game.room()?.config?.impostors }}</b>
                     @if (isHost()) {<button aria-label="Aumentar número de impostores"
                         [disabled]="game.room()!.config.impostors >= maxImpostors()"
                         (click)="setConfig('impostors', game.room()!.config.impostors + 1)"><impostor-icon
@@ -58,7 +64,7 @@
             </div>}
             @if (isHost() && game.room()?.config?.hostPlays === false) {
             <div class="exact-word-config">
-                <small style="display: flex; justify-content: center; text-align: center;">
+                <small>
                     Vas a hostear la partida sin jugar, por lo que puedes elegir la palabra exacta que se usará en esta
                     partida.
                 </small>
@@ -75,14 +81,14 @@
                 <input id="exact-word" type="text" maxlength="40" [ngModel]="manualWord()"
                     (ngModelChange)="setManualWord($event)" placeholder="O escribe cualquier palabra…"
                     autocomplete="off" />
-                <small style="display: flex; justify-content: center; text-align: center;">
+                <small>
                     Si no eliges o escribes una palabra, se elegirá una al azar.
                 </small>
             </div>
             }
         </div>
         @if (isHost()) {
-        <button class="btn primary big" [disabled]="connectedPlayers() < 3 || !canStart()"
+        <button class="btn primary big lobby-start-btn" [disabled]="connectedPlayers() < 3 || !canStart()"
             (click)="game.start()"><impostor-icon name="play" />
             Empezar partida</button>
         }
@@ -91,7 +97,7 @@
             (!isHost()) { Esperando a que el host inicie la partida... } @else if (connectedPlayers() < 3) { Hacen falta
                 al menos 3 jugadores para empezar } @else if (!hasSelectedCategory() && isHost()) { Selecciona al menos
                 una categoría para empezar } @else { {{ connectedPlayers() }} jugadores listos }</p>
-                <button class="btn ghost" (click)="leave()"><impostor-icon name="logout" />
+                <button class="btn ghost lobby-leave-btn" (click)="leave()"><impostor-icon name="logout" />
                     @if (isHost()) { Salir y finalizar sala } @else { Abandonar sala }
                 </button>
                 <div class="brand-bottom"><impostor-icon name="detective" />
