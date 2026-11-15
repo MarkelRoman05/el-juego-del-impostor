@@ -11,11 +11,12 @@ import { ConfirmService } from "../confirm/confirm.service";
 import { MoreMenuService } from "../more-menu/more-menu.service";
 import { IconComponent } from "../icon/icon.component";
 import { ElapsedComponent } from "../elapsed/elapsed.component";
+import { NamesPipe } from "../names.pipe";
 
 @Component({
   selector: "impostor-round",
   standalone: true,
-  imports: [CommonModule, IconComponent, ElapsedComponent],
+  imports: [CommonModule, NamesPipe, IconComponent, ElapsedComponent],
   templateUrl: "./round.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

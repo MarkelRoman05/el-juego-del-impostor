@@ -858,6 +858,7 @@ textarea::placeholder {
   flex-direction: column;
   align-items: center;
   transform: translateY(-48px);
+  margin-bottom: -24px;
 }
 /* El empuje negativo sube la barra; para que la etiqueta "Jugadores (X)"
    no se recorte por arriba en pantallas cortas (donde la vista ya no queda
@@ -870,6 +871,7 @@ textarea::placeholder {
 @media (max-height: 760px) {
   .players-bar {
     transform: translateY(-18px);
+    margin-bottom: -10px;
   }
   .view:has(.players-bar) {
     padding-top: 18px;
@@ -879,6 +881,7 @@ textarea::placeholder {
   justify-content: center;
 }
 .players-label {
+  margin: 0 0 6px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1353,7 +1356,7 @@ textarea::placeholder {
   opacity: 1;
 }
 .hold-card {
-  min-height: 420px;
+  min-height: 360px;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -1717,12 +1720,13 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-top: -18px;
-  padding: 0 8px 24px;
+  padding: 0 8px 16px;
 }
 .observer-panel .big-emoji {
-  margin-bottom: -3px;
+  margin-top: 1.5vh;
+  margin-bottom: -5px;
 }
 .observer-intro {
   max-width: 290px;
@@ -1730,7 +1734,7 @@ textarea::placeholder {
 .observer-secret,
 .observer-impostor {
   width: min(100%, 330px);
-  padding: 16px 18px;
+  padding: 14px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #11131b;
@@ -1740,15 +1744,15 @@ textarea::placeholder {
   box-shadow: 0 14px 35px #0003;
 }
 .observer-secret .word {
-  margin-top: 7px;
+  margin-top: 5px;
 }
 .observer-secret .category-chip {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .observer-impostor {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   border-color: #ff6b9666;
   background: #2a1526;
 }
