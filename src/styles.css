@@ -1017,7 +1017,7 @@ textarea::placeholder {
     gap: 12px;
   }
   .lobby-card .code-value {
-    font-size: 21px;
+    font-size: 32px;
     letter-spacing: 4px;
     padding-left: 0;
   }
