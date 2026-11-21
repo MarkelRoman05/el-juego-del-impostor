@@ -10,9 +10,9 @@
   </header>
   <div class="card form-card">
     <div class="field-group">
-      <label for="name" class="field-label">Tu nombre</label>
+      <label for="name" class="field-label">Nombre</label>
       <div class="name-wrapper" [class.has-value]="!!name">
-        <impostor-icon name="players" class="field-icon" />
+        <impostor-icon name="player" class="field-icon" />
         <input id="name" class="name-input" [(ngModel)]="name" maxlength="20" placeholder="Escribe un nombre..."
           autocomplete="off" (keydown.enter)="create()">
         @if (name) {

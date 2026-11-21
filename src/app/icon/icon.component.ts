@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from "@angular/core";
 
 export type IconName =
+  | "player"
   | "players"
   | "detective"
   | "game"
@@ -46,6 +47,10 @@ export type IconName =
       aria-hidden="true"
     >
       @switch (name) {
+        @case ("player") {
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5" />
+        }
         @case ("players") {
           <circle cx="9" cy="8" r="3.5" />
           <path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
