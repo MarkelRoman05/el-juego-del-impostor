@@ -4,11 +4,11 @@
         <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
                 [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
                     [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
-                        class="badge">ADMIN</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>}</span>}</div>
+                        class="badge">Admin</b>} @if (player.waiting) {<b class="badge wait">En espera</b>}</span>}</div>
     </div>
     <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     <div class="code-box compact">
-        <p class="eyebrow">CÓDIGO DE SALA: <span class="code-value">{{ game.room()?.code }}</span></p>
+        <p class="eyebrow">Código de sala: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
     <div class="big-emoji"><impostor-icon name="hourglass" /></div>
     <h2>La partida está en curso</h2>

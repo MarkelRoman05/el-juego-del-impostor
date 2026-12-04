@@ -502,7 +502,7 @@ import { IconComponent } from "../icon/icon.component";
       .room-phase {
         padding: 3px 7px;
         background: var(--violet);
-        color: white;
+        color: var(--deep);
         border-radius: 6px;
         font-size: 10px;
         font-weight: 600;

@@ -3,7 +3,7 @@
   "short_name": "Impostor",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0e1a",
-  "theme_color": "#0b0e1a",
+  "background_color": "#070a24",
+  "theme_color": "#070a24",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

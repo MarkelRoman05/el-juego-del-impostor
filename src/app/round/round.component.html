@@ -4,12 +4,12 @@
         <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
                 [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
                     [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
-                    class="badge">ADMIN</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
+                    class="badge">Admin</b>} @if (player.waiting) {<b class="badge wait">En espera</b>} @if (isHost() &&
                 player.id !== game.me()) {<button class="more" (click)="openMenu(player)" [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
         </div>
     </div>
     <div class="code-box compact">
-        <p class="eyebrow">CÓDIGO DE SALA: <span class="code-value">{{ game.room()?.code }}</span></p>
+        <p class="eyebrow">Código de sala: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
     <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     @if (game.starter(); as starter) {
@@ -24,16 +24,16 @@
     @if (game.isEliminated()) {
     <div class="empty-state eliminated-state">
         <div class="big-emoji"><impostor-icon name="theater" /></div>
-        <h2>ELIMINADO</h2>
+        <h2>Estás eliminado</h2>
         <p class="subtitle">Ya no puedes jugar. Puedes seguir observando la partida.</p>
     </div>
     } @else if (game.isObserver()) {
     <div class="empty-state eliminated-state observer-panel">
         <div class="big-emoji"><impostor-icon name="theater" /></div>
-        <h2>GESTIONANDO PARTIDA</h2>
+        <h2>Gestionando la partida</h2>
         <p class="subtitle observer-intro">No estás jugando. Puedes observar y gestionar las rondas</p>
         <div class="observer-secret">
-            <span class="observer-label">PALABRA</span>
+            <span class="observer-label">Palabra</span>
             <div class="word">{{ game.role()?.word }}</div>
             @if (game.role()?.info) {
               <div class="info-extra">{{ game.role()?.info }}</div>
@@ -44,7 +44,7 @@
             }
         </div>
         <div class="observer-impostor">
-            <span class="observer-label">{{ (game.role()?.impostors?.length ?? 0) > 1 ? 'IMPOSTORES' : 'IMPOSTOR' }}</span>
+            <span class="observer-label">{{ (game.role()?.impostors?.length ?? 0) > 1 ? 'Impostores' : 'Impostor' }}</span>
             <strong>{{ (game.role()?.impostors ?? []) | names }}</strong>
         </div>
         @if (isHost()) {<button class="btn secondary end-round" (click)="finishGame()"><impostor-icon name="detective" /> Impostor encontrado - Finalizar sesión</button>}
@@ -63,7 +63,7 @@
         <div class="secret-content">
         @if (game.role()?.role === 'impostor') {
             <div class="impostor-emoji"><impostor-icon name="detective" /></div>
-            <div class="impostor-title">¡ERES EL IMPOSTOR!</div>
+            <div class="impostor-title">¡Eres el impostor!</div>
             @if (game.room()?.config?.impostorHint) {
                 @if (game.role()?.pista) {
                     <div class="impostor-pista"><b>Pista:</b> {{ game.role()?.pista }}</div>

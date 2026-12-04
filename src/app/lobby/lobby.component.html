@@ -2,7 +2,7 @@
     <div class="card lobby-card">
         <div class="code-box">
             <div class="code-meta">
-                <p class="eyebrow">CÓDIGO DE SALA</p>
+                <p class="eyebrow">Código de sala</p>
                 <span class="code-value">{{ game.room()?.code }}</span>
             </div>
             <div class="code">
@@ -21,7 +21,7 @@
             <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
                     [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
                         [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
-                        class="badge">ADMIN</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
+                        class="badge">Admin</b>} @if (player.waiting) {<b class="badge wait">En espera</b>} @if (isHost() &&
                     player.id !== game.me()) {<button class="more" (click)="openMenu(player)"
                         [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
             </div>
@@ -49,7 +49,7 @@
                 @if (loadingCategories()) {<p class="loading">Cargando categorías…</p>} @else {<label
                     class="check-option"><input type="checkbox" [disabled]="!isHost()"
                         [ngModel]="isAllCategoriesSelected()"
-                        (ngModelChange)="setAllCategories($event)"><span>TODAS</span></label>
+                        (ngModelChange)="setAllCategories($event)"><span>Todas</span></label>
                 @for (category of categories(); track category[0]) {<label class="check-option"><input type="checkbox"
                         [disabled]="!isHost()" [ngModel]="isCategorySelected(category[0])"
                         (ngModelChange)="setCategory(category[0], $event)"><span>{{ category[1] }}</span></label>}}

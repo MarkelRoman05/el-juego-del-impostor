@@ -6,7 +6,7 @@
   align-items: flex-end;
   justify-content: center;
   padding: 0 14px calc(14px + env(safe-area-inset-bottom));
-  background: #08091099;
+  background: #03051ad9;
   opacity: 0;
   transition: opacity 0.18s ease;
 }
@@ -16,9 +16,8 @@
 .confirm-sheet {
   width: min(100%, 470px);
   padding: 20px 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: 22px 22px 16px 16px;
-  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  border-radius: 28px 28px 16px 16px;
+  background: var(--panel);
   box-shadow: 0 24px 70px #000a;
   transform: translateY(110%);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);

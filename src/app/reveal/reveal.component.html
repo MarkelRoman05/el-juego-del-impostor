@@ -5,13 +5,13 @@
         <div class="players">@for (player of game.room()?.players; track player.id) {<span class="player-chip"
                 [class.me]="player.id === game.me()" [class.off]="!player.connected"><i class="dot"
                     [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
-                    class="badge">ADMIN</b>} @if (player.waiting) {<b class="badge wait">ESPERA</b>} @if (isHost() &&
+                    class="badge">Admin</b>} @if (player.waiting) {<b class="badge wait">En espera</b>} @if (isHost() &&
                 player.id !== game.me()) {<button class="more" (click)="openMenu(player)"
                     [attr.aria-label]="'Opciones de ' + player.name"><impostor-icon name="more" /></button>}</span>}
         </div>
     </div>
     <div class="code-box compact">
-        <p class="eyebrow">CÓDIGO DE SALA: <span class="code-value">{{ game.room()?.code }}</span></p>
+        <p class="eyebrow">Código de sala: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
     <impostor-elapsed [ms]="game.reveal()?.durationMs ?? null" class="elapsed-above-code" />
     <div class="reveal-impostor">
@@ -22,7 +22,7 @@
             <div class="sub">{{ (reveal.impostors?.length ?? 0) > 1 ? 'eran los impostores' : 'era el impostor' }}</div>
         </div>
         <div class="word-box">
-            <p class="eyebrow">LA PALABRA ERA</p>
+            <p class="eyebrow">La palabra era</p>
             <div class="word">{{ reveal.word }}</div>
             @if (reveal.info) {
             <p class="info-extra">{{ reveal.info }}</p>
