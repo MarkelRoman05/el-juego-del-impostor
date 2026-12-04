@@ -558,8 +558,8 @@ function startRound(room) {
   const customWords = parseCustomWords(room.config.customWords);
   const categoryLabel = customWords.length
     ? (room.config.hostPlays === false && room.config.hostWordFromCatalog
-      ? categoryLabelForWord(room, customWords[0]) || 'Palabra elegida por el host'
-      : room.config.hostPlays === false ? 'Palabra elegida por el host' : 'Palabras personalizadas')
+      ? categoryLabelForWord(room, customWords[0]) || 'Palabra elegida por el admin'
+      : room.config.hostPlays === false ? 'Palabra elegida por el admin' : 'Palabras personalizadas')
     : room.config.category === 'mezcla'
       ? 'Mezcla'
       : categoryKeys(room.config.category).map((key) => {
@@ -571,7 +571,7 @@ function startRound(room) {
   // La etiqueta del chip sólo debe mostrar la categoría real de la palabra,
   // no todas las seleccionadas en el lobby.
   const wordCategory = customWords.length
-    ? (room.config.hostPlays === false ? (categoryLabelForWord(room, word) || 'Palabra elegida por el host') : 'Palabras personalizadas')
+    ? (room.config.hostPlays === false ? (categoryLabelForWord(room, word) || 'Palabra elegida por el admin') : 'Palabras personalizadas')
     : categoryLabelForWord(room, word) || categoryLabel;
 
   // Evita repetir impostores de la ronda anterior siempre que haya suficientes jugadores

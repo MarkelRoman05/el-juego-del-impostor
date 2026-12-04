@@ -1,8 +1,24 @@
 import { computed, Injectable, signal } from "@angular/core";
 import { io, Socket } from "socket.io-client";
-import { Ack, Phase, RevealData, RolePayload, Room } from "./game.models";
+import { Ack, Phase, RevealData, RolePayload, Room, ToastItem, ToastOptions, ToastTone } from "./game.models";
+import type { IconName } from "./icon/icon.component";
 
 const SESSION_KEY = "impostor_session";
+const MAX_TOASTS = 3;
+const TOAST_EXIT_MS = 220;
+
+interface ToastTimerState {
+  timer?: ReturnType<typeof setTimeout>;
+  remainingMs: number;
+  startedAt: number;
+}
+
+const DEFAULT_TOAST_ICONS: Record<ToastTone, IconName> = {
+  info: "info",
+  success: "check",
+  warning: "flag",
+  error: "alert",
+};
 
 @Injectable({ providedIn: "root" })
 export class GameService {
@@ -21,10 +37,12 @@ export class GameService {
   });
   readonly connected = signal(false);
   readonly reconnecting = signal(false);
-  readonly toast = signal("");
+  readonly toasts = signal<ToastItem[]>([]);
+  readonly toastAnnouncement = signal<{ text: string; urgent: boolean; seq: number } | null>(null);
 
   private readonly socket: Socket;
-  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  private nextToastId = 1;
+  private readonly toastTimers = new Map<number, ToastTimerState>();
   private rejoinInProgress = false;
   private rejoinTimeout: ReturnType<typeof setTimeout> | undefined;
   private rejoinRetry: ReturnType<typeof setTimeout> | undefined;
@@ -131,7 +149,7 @@ export class GameService {
     this.socket.on("kicked", () => {
       this.clearSession();
       this.reset();
-      this.notify("Te han expulsado de la sala");
+      this.notify("Te han expulsado de la sala", { tone: "error", icon: "logout" });
     });
     this.socket.on("session:replaced", () => {
       this.cancelRejoin();
@@ -140,16 +158,23 @@ export class GameService {
       this.reconnecting.set(false);
       this.intentionalDisconnect = true;
       this.socket.disconnect();
-      this.notify("Esta sesión fue reemplazada desde otra pestaña");
+      this.notify("Esta sesión fue reemplazada desde otra pestaña", {
+        tone: "warning",
+        icon: "plug",
+      });
     });
     this.socket.on("game:ended", () => {
       this.cancelRejoin();
       this.clearSession();
       this.reset();
-      this.notify("La partida ha terminado");
+      this.notify("La partida ha terminado", { tone: "info", icon: "flag" });
     });
     this.socket.on("host:changed", ({ name }: { name: string }) => {
-      this.notify(`<b>${name}</b> es ahora el host de la sala`);
+      this.notify("es ahora el admin de la sala", {
+        tone: "warning",
+        lead: name,
+        icon: "crown",
+      });
     });
     window.addEventListener("online", this.recoverConnection);
     window.addEventListener("pageshow", this.recoverConnection);
@@ -162,7 +187,7 @@ export class GameService {
       "room:create",
       { name },
       (res: Ack) => {
-        if (res?.error) this.notify(res.error);
+        if (res?.error) this.notify(res.error, { tone: "error" });
       },
     );
   }
@@ -174,7 +199,7 @@ export class GameService {
       "room:join",
       { code, name, playerId: null },
       (res: Ack) => {
-        if (res?.error) this.notify(res.error);
+        if (res?.error) this.notify(res.error, { tone: "error" });
       },
     );
   }
@@ -187,17 +212,17 @@ export class GameService {
   }
   start(): void {
     this.socket.emit("round:start", (res: Ack) => {
-      if (res?.error) this.notify(res.error);
+      if (res?.error) this.notify(res.error, { tone: "error" });
     });
   }
   leaveRound(): void {
     this.socket.emit("round:leave", (res: Ack) => {
-      if (res?.error) this.notify(res.error);
+      if (res?.error) this.notify(res.error, { tone: "error" });
     });
   }
   endGame(): void {
     this.socket.emit("game:end", (res: Ack) => {
-      if (res?.error) this.notify(res.error);
+      if (res?.error) this.notify(res.error, { tone: "error" });
     });
   }
   nextRound(): void {
@@ -205,7 +230,7 @@ export class GameService {
   }
   markImpostor(): void {
     this.socket.emit("impostor:mark", (res: Ack) => {
-      if (res?.error) this.notify(res.error);
+      if (res?.error) this.notify(res.error, { tone: "error" });
     });
   }
   kick(playerId: string): void {
@@ -213,7 +238,7 @@ export class GameService {
   }
   setHost(playerId: string): void {
     this.socket.emit("lobby:setHost", { playerId }, (res: Ack) => {
-      if (res?.error) this.notify(res.error);
+      if (res?.error) this.notify(res.error, { tone: "error" });
     });
   }
   leave(): void {
@@ -226,7 +251,7 @@ export class GameService {
     const fallback = () =>
       navigator.clipboard
         ?.writeText(url)
-        .then(() => this.notify("Enlace copiado"))
+        .then(() => this.notify("Enlace copiado", { tone: "success", icon: "check" }))
         .catch(() => window.prompt("Copia el enlace:", url));
     if (typeof navigator.share === "function") {
       navigator.share({ title: "El Impostor", text: "Únete a mi partida", url }).catch((err) => {
@@ -241,13 +266,116 @@ export class GameService {
     const code = this.room()?.code ?? "";
     navigator.clipboard
       ?.writeText(code)
-      .then(() => this.notify("Código de sala copiado"))
+      .then(() => this.notify("Código de sala copiado", { tone: "success", icon: "clipboard" }))
       .catch(() => window.prompt("Copia el código:", code));
   }
-  notify(message: string): void {
-    this.toast.set(message);
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(""), 4000);
+  notify(message: string, options: ToastOptions = {}): void {
+    const hasErrorPrefix = /^ERROR:\s*/i.test(message);
+    const cleanText = hasErrorPrefix ? message.replace(/^ERROR:\s*/i, "").trim() : message.trim();
+    const lead = options.lead?.trim() || undefined;
+    if (!cleanText && !lead) return;
+
+    const tone: ToastTone = options.tone ?? (hasErrorPrefix ? "error" : "info");
+    const icon: IconName = options.icon ?? DEFAULT_TOAST_ICONS[tone];
+    const durationMs = options.durationMs ?? (tone === "error" ? 5400 : 4600);
+
+    // Deduplicate identical visible toast by refreshing it instead of stacking
+    const existing = this.toasts().find(
+      (t) => !t.closing && t.tone === tone && t.text === cleanText && t.lead === lead,
+    );
+    if (existing) {
+      this.clearToastTimer(existing.id);
+      this.scheduleToastDismiss(existing.id, durationMs);
+      this.announceToast(lead ? `${lead} ${cleanText}` : cleanText, tone === "error");
+      return;
+    }
+
+    const id = this.nextToastId++;
+    const item: ToastItem = { id, tone, text: cleanText, lead, icon, durationMs };
+
+    this.toasts.update((list) => {
+      const next = [...list, item];
+      if (next.length > MAX_TOASTS) {
+        const overflow = next.slice(0, next.length - MAX_TOASTS);
+        for (const old of overflow) this.clearToastTimer(old.id);
+        return next.slice(-MAX_TOASTS);
+      }
+      return next;
+    });
+
+    this.scheduleToastDismiss(id, durationMs);
+    this.announceToast(lead ? `${lead} ${cleanText}` : cleanText, tone === "error");
+  }
+
+  pauseToast(id: number): void {
+    const state = this.toastTimers.get(id);
+    if (!state || !state.timer) return;
+    clearTimeout(state.timer);
+    state.timer = undefined;
+    state.remainingMs = Math.max(0, state.remainingMs - (Date.now() - state.startedAt));
+    this.toasts.update((list) =>
+      list.map((t) => (t.id === id ? { ...t, paused: true } : t)),
+    );
+  }
+
+  resumeToast(id: number): void {
+    const state = this.toastTimers.get(id);
+    if (!state || state.timer) return;
+    const target = this.toasts().find((t) => t.id === id && !t.closing);
+    if (!target) return;
+    const remaining = Math.max(1200, state.remainingMs);
+    this.toasts.update((list) =>
+      list.map((t) => (t.id === id ? { ...t, paused: false } : t)),
+    );
+    this.scheduleToastDismiss(id, remaining);
+  }
+
+  dismissToast(id: number): void {
+    this.clearToastTimer(id);
+    const exists = this.toasts().some((t) => t.id === id && !t.closing);
+    if (!exists) return;
+
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      this.toasts.update((list) => list.filter((t) => t.id !== id));
+      return;
+    }
+
+    this.toasts.update((list) =>
+      list.map((t) => (t.id === id ? { ...t, closing: true } : t)),
+    );
+    setTimeout(() => {
+      this.toasts.update((list) => list.filter((t) => t.id !== id));
+    }, TOAST_EXIT_MS);
+  }
+
+  private scheduleToastDismiss(id: number, durationMs: number): void {
+    this.clearToastTimer(id);
+    const timer = setTimeout(() => this.dismissToast(id), durationMs);
+    this.toastTimers.set(id, { timer, remainingMs: durationMs, startedAt: Date.now() });
+  }
+
+  private clearToastTimer(id: number): void {
+    const state = this.toastTimers.get(id);
+    if (state?.timer) clearTimeout(state.timer);
+    this.toastTimers.delete(id);
+  }
+
+  private announceToast(text: string, urgent: boolean): void {
+    const doc = document as Document & {
+      ariaNotify?: (message: string, options?: { priority?: "normal" | "high" }) => void;
+    };
+    if (typeof doc.ariaNotify === "function") {
+      doc.ariaNotify(text, { priority: urgent ? "high" : "normal" });
+      return;
+    }
+    this.toastAnnouncement.update((prev) => ({
+      text,
+      urgent,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
   }
   name(): string {
     return this.loadSession().name ?? "";
@@ -286,15 +414,15 @@ export class GameService {
     for (const [name, player] of currentPlayers) {
       const oldPlayer = previousPlayers.get(name);
       if (!oldPlayer) {
-        this.notify(`<b>${name}</b> se ha unido a la sala`);
+        this.notify("se ha unido a la sala", { tone: "success", lead: name, icon: "player" });
       } else if (!oldPlayer.connected && player.connected) {
-        this.notify(`<b>${name}</b> se ha reconectado`);
+        this.notify("se ha reconectado", { tone: "info", lead: name, icon: "plug" });
       }
     }
     for (const [name, player] of previousPlayers) {
       const currentPlayer = currentPlayers.get(name);
       if (player.connected && (!currentPlayer || !currentPlayer.connected)) {
-        this.notify(`<b>${name}</b> ha dejado la sala`);
+        this.notify("ha dejado la sala", { tone: "warning", lead: name, icon: "logout" });
       }
     }
   }

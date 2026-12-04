@@ -5,7 +5,7 @@
     <p class="more-title">{{ player.name }}</p>
     @if (!(game.phase() === 'round' && game.room()?.config?.hostPlays === false)) {
     <button class="more-action" type="button" role="menuitem" (click)="makeHost()">
-      <impostor-icon name="flag" /> Hacer host de la sala
+      <impostor-icon name="flag" /> Hacer admin de la sala
     </button>
     }
     <button class="more-action danger" type="button" role="menuitem" (click)="kick()">

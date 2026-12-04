@@ -29,7 +29,10 @@ export type IconName =
   | "clock"
   | "more"
   | "flag"
-  | "grip";
+  | "grip"
+  | "alert"
+  | "info"
+  | "crown";
 
 @Component({
   selector: "impostor-icon",
@@ -169,6 +172,20 @@ export type IconName =
           <circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none" />
           <circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none" />
           <circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none" />
+        }
+        @case ("alert") {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4.5" />
+          <circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none" />
+        }
+        @case ("info") {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11.5V16" />
+          <circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none" />
+        }
+        @case ("crown") {
+          <path d="m3.5 17 1.8-9.5L9.5 11 12 6l2.5 5 4.2-3.5L20.5 17z" />
+          <path d="M4.5 20h15" />
         }
       }
     </svg>

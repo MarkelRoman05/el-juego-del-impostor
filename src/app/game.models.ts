@@ -1,3 +1,5 @@
+import type { IconName } from "./icon/icon.component";
+
 export type Phase =
   | "home"
   | "lobby"
@@ -51,4 +53,24 @@ export interface RevealData {
 export interface Ack {
   ok?: boolean;
   error?: string;
+}
+
+export type ToastTone = "info" | "success" | "warning" | "error";
+
+export interface ToastItem {
+  id: number;
+  tone: ToastTone;
+  text: string;
+  lead?: string;
+  icon: IconName;
+  durationMs: number;
+  closing?: boolean;
+  paused?: boolean;
+}
+
+export interface ToastOptions {
+  tone?: ToastTone;
+  lead?: string;
+  icon?: IconName;
+  durationMs?: number;
 }

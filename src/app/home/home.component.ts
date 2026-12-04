@@ -60,17 +60,17 @@ export class HomeComponent {
 
   create(): void {
     if (!this.name.trim())
-      return this.game.notify("ERROR: Escribe un nombre para crear una partida");
+      return this.game.notify("Escribe un nombre para crear una partida", { tone: "error" });
     this.game.create(this.name.trim());
   }
 
   join(): void {
     if (!this.name.trim())
-      return this.game.notify("ERROR: Escribe tu nombre para unirte");
+      return this.game.notify("Escribe tu nombre para unirte", { tone: "error" });
     if (!this.code.trim())
-      return this.game.notify("ERROR: Escribe un código de sala");
+      return this.game.notify("Escribe un código de sala", { tone: "error" });
     if (!/^[A-Z0-9]{4}$/.test(this.code))
-      return this.game.notify("ERROR: El código tiene 4 letras o números");
+      return this.game.notify("El código tiene 4 letras o números", { tone: "error" });
     this.game.join(this.code, this.name.trim());
   }
 

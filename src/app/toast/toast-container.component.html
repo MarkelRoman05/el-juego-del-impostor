@@ -1,0 +1,54 @@
+<div
+  #toastHost
+  class="toast-region"
+  role="region"
+  aria-label="Notificaciones"
+  [attr.popover]="supportsPopover ? 'manual' : null"
+  [class.has-toasts]="game.toasts().length > 0"
+  (focusin)="onRegionFocusIn($event)"
+>
+  @for (t of game.toasts(); track t.id) {
+    <div
+      class="toast-card"
+      [class]="'toast-card toast-tone-' + t.tone"
+      [class.is-closing]="t.closing"
+      [class.is-paused]="t.paused"
+      [style.--toast-duration.ms]="t.durationMs"
+      (mouseenter)="onMouseEnter(t.id)"
+      (mouseleave)="onMouseLeave($event, t.id)"
+      (focusin)="onFocusIn(t.id)"
+      (focusout)="onFocusOut($event, t.id)"
+    >
+      <span class="toast-badge" aria-hidden="true">
+        <impostor-icon [name]="t.icon" />
+      </span>
+      <p class="toast-body">
+        @if (t.lead) {
+          <strong class="toast-lead">{{ t.lead }}</strong>{{ " " }}
+        }
+        <span>{{ t.text }}</span>
+      </p>
+      <button
+        type="button"
+        class="toast-close"
+        [attr.data-toast-close]="t.id"
+        aria-label="Cerrar notificación"
+        (click)="dismiss(t.id, $event)"
+      >
+        <impostor-icon name="cross" />
+      </button>
+      <span class="toast-progress" aria-hidden="true"></span>
+    </div>
+  }
+</div>
+
+@if (!hasAriaNotify) {
+  <p class="sr-only">Anuncios de notificaciones</p>
+  <div
+    class="sr-only"
+    [attr.aria-live]="game.toastAnnouncement()?.urgent ? 'assertive' : 'polite'"
+    aria-atomic="true"
+  >
+    {{ game.toastAnnouncement()?.text ?? "" }}
+  </div>
+}

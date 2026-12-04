@@ -1773,21 +1773,207 @@ textarea::placeholder {
   font-size: 54px;
   margin-top: 7vh;
 }
-.toast {
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.toast-region {
   position: fixed;
-  z-index: 50;
-  left: 50%;
-  bottom: calc(25px + env(safe-area-inset-bottom));
+  inset: auto auto calc(20px + env(safe-area-inset-bottom)) 50%;
   transform: translateX(-50%);
-  max-width: 88vw;
-  padding: 12px 18px;
-  border: 1px solid #ff6b9680;
-  border-radius: 12px;
-  background: #2a1526;
+  z-index: 80;
+  width: min(calc(100vw - 24px), 440px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.toast-region:not([popover]).has-toasts {
+  display: flex;
+}
+.toast-region[popover] {
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+.toast-region[popover]:is(:popover-open):where(:not([data-closing])) {
+  display: flex;
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.toast-card {
+  --toast-accent: var(--violet);
+  --toast-glow: #8b72ff2b;
+  --toast-border: #8b72ff55;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 12px 14px;
+  border: 1px solid var(--toast-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(220px 90px at 0% 50%, var(--toast-glow), transparent 72%),
+    color-mix(in srgb, var(--panel) 92%, #090a10);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 14px 34px #00000070,
+    inset 0 1px 0 #ffffff12;
   color: var(--ink);
-  text-align: center;
+  pointer-events: auto;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  @starting-style {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-card {
+    transform: translateY(0) scale(1);
+    @starting-style {
+      transform: translateY(10px) scale(0.96);
+    }
+  }
+  .toast-card.is-closing {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+.toast-card.is-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+.toast-tone-info {
+  --toast-accent: var(--violet);
+  --toast-glow: #8b72ff2b;
+  --toast-border: #8b72ff55;
+}
+.toast-tone-success {
+  --toast-accent: var(--green);
+  --toast-glow: #55d69a26;
+  --toast-border: #55d69a55;
+}
+.toast-tone-warning {
+  --toast-accent: var(--yellow);
+  --toast-glow: #ffc66d26;
+  --toast-border: #ffc66d55;
+}
+.toast-tone-error {
+  --toast-accent: var(--pink);
+  --toast-glow: #ff6b9630;
+  --toast-border: #ff6b9666;
+}
+.toast-badge {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--toast-accent);
+  background: color-mix(in srgb, var(--toast-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--toast-accent) 34%, transparent);
+  font-size: 16px;
+}
+.toast-body {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.toast-lead {
+  font-weight: 700;
+  color: #ffffff;
+}
+.toast-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -2px -2px -2px 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
-  font-weight: 600;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.toast-close:hover {
+  color: var(--ink);
+  background: #ffffff12;
+  border-color: #ffffff1a;
+}
+.toast-close:focus-visible {
+  outline: 2px solid var(--violet-light);
+  outline-offset: 2px;
+  color: var(--ink);
+}
+.toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--toast-accent),
+    color-mix(in srgb, var(--toast-accent) 45%, transparent)
+  );
+  transform-origin: left center;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-progress {
+    animation: toast-drain var(--toast-duration, 4600ms) linear forwards;
+  }
+}
+.toast-card.is-paused .toast-progress {
+  animation-play-state: paused;
+}
+@keyframes toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-region[popover],
+  .toast-card {
+    transition-duration: 0.1s;
+  }
 }
 .conn-overlay {
   position: fixed;

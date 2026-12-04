@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, DestroyRef, computed } from "@angular/core";
-import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, DestroyRef } from "@angular/core";
 import { Router, RouterOutlet, NavigationEnd } from "@angular/router";
 import { filter } from "rxjs/operators";
 import { GameService } from "./game.service";
@@ -12,6 +11,7 @@ import { RoundComponent } from "./round/round.component";
 import { RevealComponent } from "./reveal/reveal.component";
 import { WaitingComponent } from "./waiting/waiting.component";
 import { IconComponent } from "./icon/icon.component";
+import { ToastContainerComponent } from "./toast/toast-container.component";
 
 @Component({
   selector: "impostor-root",
@@ -26,6 +26,7 @@ import { IconComponent } from "./icon/icon.component";
     WaitingComponent,
     IconComponent,
     MoreMenuComponent,
+    ToastContainerComponent,
   ],
   templateUrl: "./app.component.html",
   styleUrl: "../styles.css",
@@ -36,14 +37,7 @@ export class AppComponent implements OnInit {
   readonly router = inject(Router);
   readonly destroyRef = inject(DestroyRef);
   readonly confirm = inject(ConfirmService);
-  readonly sanitizer = inject(DomSanitizer);
   readonly isAdmin = signal(false);
-
-  readonly toastHtml = computed(() => {
-    const message = this.game.toast();
-    if (!message) return null;
-    return this.sanitizer.bypassSecurityTrustHtml(message) as SafeHtml;
-  });
 
   ngOnInit(): void {
     this.checkRoute(this.router.url);

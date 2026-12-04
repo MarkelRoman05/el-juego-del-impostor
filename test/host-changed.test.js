@@ -38,7 +38,7 @@ const check = (condition, message) => {
   const transfer = await ack(host, 'lobby:setHost', { playerId: bJoined.me });
   check(transfer.ok === true, 'transferencia ok');
   const changed = await changedPromise;
-  check(changed.name === 'B', `el toast de broadcast dice "${changed.name} es ahora el host de la sala"`);
+  check(changed.name === 'B', `el toast de broadcast dice "${changed.name} es ahora el admin de la sala"`);
 
   host.disconnect();
   b.disconnect();
