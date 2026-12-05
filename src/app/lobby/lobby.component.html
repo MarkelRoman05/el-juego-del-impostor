@@ -69,18 +69,26 @@
                     partida.
                 </small>
                 <label for="exact-word"><impostor-icon name="note" /> Palabra de esta partida</label>
-                <select id="catalog-word" aria-label="Elegir una palabra existente" [disabled]="!hasSelectedCategory()"
-                    [class.is-placeholder]="!selectedWord()" [ngModel]="selectedWord()"
-                    (ngModelChange)="setSelectedWord($event)">
-                    <option value="">@if (hasSelectedCategory()) { Elige una palabra existente… } @else {
-                        Selecciona una categoría… }</option>
-                    @for (word of wordOptions(); track $index) {
-                        <option [value]="word">{{ word }}</option>
-                    }
-                </select>
+                <button id="catalog-word" type="button" class="word-picker-trigger" [class.is-placeholder]="!selectedWord()"
+                    [disabled]="!hasSelectedCategory()" aria-haspopup="dialog" (click)="openPicker()">
+                    <span>@if (selectedWord()) { {{ selectedWord() }} } @else if (hasSelectedCategory()) { Elige una palabra existente… } @else { Selecciona una categoría… }</span>
+                    <impostor-icon name="books" />
+                </button>
                 <input id="exact-word" type="text" maxlength="40" [ngModel]="manualWord()"
                     (ngModelChange)="setManualWord($event)" placeholder="O escribe cualquier palabra…"
                     autocomplete="off" />
+                @if (manualWord().trim()) {
+                @if (game.room()?.config?.impostorHint) {
+                <label for="custom-pista"><impostor-icon name="question" /> Pista (opcional)</label>
+                <input id="custom-pista" type="text" maxlength="120" [ngModel]="customPista()"
+                    (ngModelChange)="setCustomPista($event)" placeholder="Una pista para el impostor…"
+                    autocomplete="off" />
+                }
+                <label for="custom-info"><impostor-icon name="info" /> Info extra (opcional)</label>
+                <input id="custom-info" type="text" maxlength="240" [ngModel]="customInfo()"
+                    (ngModelChange)="setCustomInfo($event)" placeholder="Un dato sobre la palabra…"
+                    autocomplete="off" />
+                }
                 <small>
                     Si no eliges o escribes una palabra, se elegirá una al azar.
                 </small>
@@ -105,3 +113,28 @@
                 </div>
     </div>
 </section>
+
+@if (pickerOpen()) {
+<div class="picker-backdrop" (click)="closePicker()">
+    <div class="picker-sheet" role="dialog" aria-modal="true" aria-label="Elegir palabra" (click)="$event.stopPropagation()"
+        (keydown.escape)="closePicker()">
+        <div class="picker-head">
+            <h2>Elige la palabra</h2>
+            <button type="button" class="modal-close" aria-label="Cerrar" (click)="closePicker()"><impostor-icon name="cross" /></button>
+        </div>
+        <input class="picker-search" type="search" placeholder="Buscar palabra…" autocomplete="off"
+            [ngModel]="pickerQuery()" (ngModelChange)="pickerQuery.set($event)">
+        <ul class="picker-list">
+            @for (word of filteredWords(); track word) {
+            <li><button type="button" class="picker-item" [class.picked]="word === selectedWord()"
+                    (click)="pickWord(word)">{{ word }}@if (word === selectedWord()) { <impostor-icon name="check" /> }</button></li>
+            } @empty {
+            <li class="picker-empty">No hay palabras que coincidan con «{{ pickerQuery() }}».</li>
+            }
+        </ul>
+        @if (selectedWord()) {
+        <button type="button" class="btn ghost small" (click)="pickWord('')">Quitar palabra elegida</button>
+        }
+    </div>
+</div>
+}

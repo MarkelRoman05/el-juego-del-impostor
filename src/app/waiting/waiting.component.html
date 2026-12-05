@@ -6,10 +6,10 @@
                     [class.off]="!player.connected"></i>{{ player.name }} @if (player.id === game.room()?.hostId) {<b
                         class="badge">Admin</b>} @if (player.waiting) {<b class="badge wait">En espera</b>}</span>}</div>
     </div>
-    <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     <div class="code-box compact">
         <p class="eyebrow">Código de sala: <span class="code-value">{{ game.room()?.code }}</span></p>
     </div>
+    <impostor-elapsed [ms]="game.elapsed()" class="elapsed-above-code" />
     <div class="big-emoji"><impostor-icon name="hourglass" /></div>
     <h2>La partida está en curso</h2>
     <p class="subtitle">Espera a que termine para jugar</p>

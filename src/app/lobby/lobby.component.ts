@@ -22,8 +22,32 @@ export class LobbyComponent implements OnInit {
   readonly loadingCategories = signal(true);
   readonly selectedWord = signal("");
   readonly manualWord = signal("");
+  readonly customPista = signal("");
+  readonly customInfo = signal("");
   readonly exactWord = computed(() => this.selectedWord() || this.manualWord());
   readonly wordOptions = computed(() => (this.hasSelectedCategory() ? this.game.wordOptions() : []));
+
+  readonly pickerOpen = signal(false);
+  readonly pickerQuery = signal("");
+  readonly filteredWords = computed(() => {
+    const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = norm(this.pickerQuery().trim());
+    const words = this.wordOptions();
+    return q ? words.filter((w) => norm(w).includes(q)) : words;
+  });
+
+  openPicker(): void {
+    if (!this.hasSelectedCategory()) return;
+    this.pickerQuery.set("");
+    this.pickerOpen.set(true);
+  }
+  closePicker(): void {
+    this.pickerOpen.set(false);
+  }
+  pickWord(word: string): void {
+    this.setSelectedWord(word);
+    this.closePicker();
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -61,19 +85,39 @@ export class LobbyComponent implements OnInit {
     if (key === "hostPlays" && value === true) {
       this.selectedWord.set("");
       this.manualWord.set("");
-      this.game.configure({ customWords: "", hostWordFromCatalog: false });
+      this.customPista.set("");
+      this.customInfo.set("");
+      this.game.configure({ customWords: "", hostWordFromCatalog: false, customPista: "", customInfo: "" });
     }
   }
   setSelectedWord(word: string): void {
     this.selectedWord.set(word);
     this.manualWord.set("");
-    this.game.configure({ customWords: word, hostWordFromCatalog: Boolean(word) });
+    this.customPista.set("");
+    this.customInfo.set("");
+    this.game.configure({ customWords: word, hostWordFromCatalog: Boolean(word), customPista: "", customInfo: "" });
   }
   setManualWord(value: string): void {
     const word = value.slice(0, 40);
     this.selectedWord.set("");
     this.manualWord.set(word);
+    if (!word.trim()) {
+      this.customPista.set("");
+      this.customInfo.set("");
+      this.game.configure({ customWords: word, hostWordFromCatalog: false, customPista: "", customInfo: "" });
+      return;
+    }
     this.game.configure({ customWords: word, hostWordFromCatalog: false });
+  }
+  setCustomPista(value: string): void {
+    const text = value.slice(0, 120);
+    this.customPista.set(text);
+    this.game.configure({ customPista: text });
+  }
+  setCustomInfo(value: string): void {
+    const text = value.slice(0, 240);
+    this.customInfo.set(text);
+    this.game.configure({ customInfo: text });
   }
   selectedCategories(): string[] {
     const value = this.game.room()?.config.category ?? "";

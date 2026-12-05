@@ -397,7 +397,7 @@ function createRoom(hostId, hostName) {
     originalHostId: hostId,
     phase: 'lobby',           // lobby | round | gameover
     players: new Map(),       // id -> { id, name, connected, reconnectToken }
-    config: { impostors: 1, category: '', customWords: '', impostorHint: false, hostPlays: true, hostWordFromCatalog: false },
+    config: { impostors: 1, category: '', customWords: '', impostorHint: false, hostPlays: true, hostWordFromCatalog: false, customPista: '', customInfo: '' },
     word: null,
     categoryLabel: null,
     starterName: null,
@@ -527,6 +527,13 @@ function getInfoFor(categoryConfig, word) {
   return '';
 }
 
+// Pista/info escritas por el anfitrión: solo valen para una palabra escrita a mano.
+function typedWordExtra(room, field) {
+  const typed = parseCustomWords(room.config.customWords).length > 0
+    && room.config.hostPlays === false && !room.config.hostWordFromCatalog;
+  return typed ? String(room.config[field] || '') : null;
+}
+
 function pickWord(room) {
   const pool = getWordPool(room);
   const fresh = pool.filter((w) => !room.usedWords.includes(w));
@@ -598,8 +605,8 @@ function startRound(room) {
   room.roleByPlayer = new Map();
   room.startedAt = Date.now();
 
-  const getPista = (word) => getPistaFor(room.config.category, word);
-  const getInfo = (word) => getInfoFor(room.config.category, word);
+  const getPista = (word) => typedWordExtra(room, 'customPista') ?? getPistaFor(room.config.category, word);
+  const getInfo = (word) => typedWordExtra(room, 'customInfo') ?? getInfoFor(room.config.category, word);
 
   for (const p of connected) {
     const payload = impostorIds.has(p.id)
@@ -637,7 +644,7 @@ function finishGame(room) {
     gameOver: true,
     word: room.word,
     category: room.categoryLabel,
-    info: getInfoFor(room.config.category, room.word),
+    info: typedWordExtra(room, 'customInfo') ?? getInfoFor(room.config.category, room.word),
     durationMs: Date.now() - room.startedAt,
     impostors: [...(room.impostorIds || [])].map((id) => ({ id, name: playersById[id]?.name ?? '?' })),
   };
@@ -929,6 +936,8 @@ io.on('connection', (socket) => {
       ? 'mezcla'
       : cfg.category.trim() ? categoryKeys(cfg.category).join(',') : '';
     if (typeof cfg.customWords === 'string') room.config.customWords = cfg.customWords.slice(0, 2000);
+    if (typeof cfg.customPista === 'string') room.config.customPista = cfg.customPista.trim().slice(0, 120);
+    if (typeof cfg.customInfo === 'string') room.config.customInfo = cfg.customInfo.trim().slice(0, 240);
     if (typeof cfg.impostorHint !== 'undefined') room.config.impostorHint = cfg.impostorHint === true;
     if (typeof cfg.hostPlays !== 'undefined') room.config.hostPlays = cfg.hostPlays !== false;
     if (typeof cfg.hostWordFromCatalog !== 'undefined') room.config.hostWordFromCatalog = cfg.hostWordFromCatalog === true;

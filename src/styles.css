@@ -1196,7 +1196,11 @@ textarea::placeholder {
       transparent 34px 52px
     ),
     var(--panel);
-  box-shadow: 0 6px 0 var(--deep);
+  border: 3px solid var(--lemon);
+  box-shadow:
+    inset 0 0 0 6px var(--bg),
+    inset 0 0 0 8px #ffe14d55,
+    0 6px 0 var(--lemon-deep);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -1206,11 +1210,18 @@ textarea::placeholder {
 .hold-card.revealed {
   background: var(--lemon);
   color: var(--deep);
-  box-shadow: 0 6px 0 var(--lemon-deep);
+  box-shadow:
+    inset 0 0 0 6px var(--bg),
+    inset 0 0 0 8px #ffe14d55,
+    0 6px 0 var(--lemon-deep);
 }
 .hold-card.revealed:has(.impostor-title) {
   background: var(--tomato);
-  box-shadow: 0 6px 0 var(--tomato-deep);
+  border-color: var(--tomato);
+  box-shadow:
+    inset 0 0 0 6px var(--bg),
+    inset 0 0 0 8px #ff6a5555,
+    0 6px 0 var(--tomato-deep);
 }
 .hold-idle {
   position: absolute;
@@ -1675,4 +1686,101 @@ textarea::placeholder {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ───────── Selector de palabra (anfitrión) ───────── */
+.word-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 2px solid var(--deep);
+  border-radius: 12px;
+  background: var(--deep);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+.word-picker-trigger.is-placeholder {
+  color: var(--muted);
+}
+.word-picker-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+  background: #03051ad9;
+}
+.picker-sheet {
+  width: min(100%, 470px);
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 28px 28px 16px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  animation: picker-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes picker-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.picker-head h2 {
+  font-size: 24px;
+}
+.picker-search {
+  font-size: 16px;
+}
+.picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+}
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.picker-item.picked {
+  background: var(--lemon);
+  color: var(--deep);
+}
+.picker-empty {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--muted);
 }
