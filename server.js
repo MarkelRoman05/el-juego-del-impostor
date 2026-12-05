@@ -667,6 +667,12 @@ function resetToLobby(room) {
   room.revealData = null;
   broadcastLobby(room);
   io.to(room.code).emit('phase:changed', { phase: 'lobby' });
+  // El cliente vacía la lista al volver al lobby: se reenvía al anfitrión
+  // (si no juega) para que el selector conserve las palabras de las categorías.
+  const hostSock = room.hostId && io.sockets.sockets.get(room.hostId);
+  if (hostSock && room.config.hostPlays === false) {
+    hostSock.emit('word:options', getCategoryWordOptions(room).sort((a, b) => a.localeCompare(b)));
+  }
 }
 
 function endRoom(room) {
