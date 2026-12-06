@@ -173,7 +173,58 @@ label {
 /* ───────── Marca (inicio) ───────── */
 .home-topbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.game-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--r-inner);
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.12s, transform 0.08s;
+}
+.game-link-card:hover {
+  border-color: var(--lemon);
+}
+.game-link-card:active {
+  transform: scale(0.99);
+}
+.game-link-card--current {
+  border-color: var(--lemon);
+  background: rgba(255, 225, 77, 0.1);
+}
+.game-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.game-link-title {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+.game-link-cta {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--lemon);
+}
+.game-link-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
 }
 .hero {
   position: relative;

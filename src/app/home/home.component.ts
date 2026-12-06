@@ -20,12 +20,14 @@ export class HomeComponent {
 
   readonly showInstall = signal(false);
   readonly showHelp = signal(false);
+  readonly showGames = signal(false);
   private installPrompt: InstallPromptEvent | null = null;
   private readonly isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
   @HostListener("document:keydown.escape")
   onEscape(): void {
     if (this.showHelp()) this.showHelp.set(false);
+    if (this.showGames()) this.showGames.set(false);
   }
 
   constructor() {

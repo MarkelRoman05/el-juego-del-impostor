@@ -1,5 +1,8 @@
 <section class="view active home-view">
   <div class="home-topbar">
+    <button class="btn ghost small games-btn" type="button" (click)="showGames.set(true)">
+      <impostor-icon name="game" /> Otros juegos
+    </button>
     <button class="btn ghost small help-btn" type="button" (click)="showHelp.set(true)">
       <impostor-icon name="question" /> Ayuda
     </button>
@@ -101,6 +104,36 @@
       </section>
     </div>
     <button class="btn primary big" type="button" (click)="showHelp.set(false)">Entendido</button>
+  </div>
+</div>
+}
+
+@if (showGames()) {
+<div class="modal-backdrop" (click)="showGames.set(false)">
+  <div class="modal card games-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true"
+    aria-label="Otros juegos">
+    <div class="modal-heading">
+      <h2>Otros juegos</h2>
+      <button class="modal-close" type="button" aria-label="Cerrar" (click)="showGames.set(false)"><impostor-icon
+          name="cross" /></button>
+    </div>
+    <div class="games-list">
+      <a class="game-link-card game-link-card--current" href="https://impostor.markel05.me" aria-current="page"
+        (click)="showGames.set(false)">
+        <div class="game-link-head">
+          <span class="game-link-title">El Impostor</span>
+          <span class="badge">Estás aquí</span>
+        </div>
+        <p class="game-link-desc">Descubre quién no conoce la palabra secreta antes de que sea tarde.</p>
+      </a>
+      <a class="game-link-card" href="https://burkinaquiz.markel05.me" rel="noopener">
+        <div class="game-link-head">
+          <span class="game-link-title">Burkina Quiz</span>
+          <span class="game-link-cta">Jugar →</span>
+        </div>
+        <p class="game-link-desc">Preguntas por equipos (1v1, 2v2, 3v2...) con consenso y comodines.</p>
+      </a>
+    </div>
   </div>
 </div>
 }
