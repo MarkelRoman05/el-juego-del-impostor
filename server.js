@@ -598,7 +598,7 @@ function startRound(room) {
   room.starterId = starter.id;
 
   room.word = word;
-  room.categoryLabel = categoryLabel;
+  room.categoryLabel = wordCategory;
   room.impostorIds = impostorIds;
   room.previousImpostorIds = new Set(impostorIds);
   room.revealData = null;
