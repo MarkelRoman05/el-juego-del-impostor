@@ -85,10 +85,10 @@ h2,
 
 /* ───────── Estructura ───────── */
 .shell {
-  width: min(100% - 28px, 470px);
+  width: min(100% - 20px, 470px);
   min-height: 100dvh;
   margin: auto;
-  padding: 18px 0 calc(28px + env(safe-area-inset-bottom));
+  padding: 10px 0 calc(18px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -112,7 +112,7 @@ h2,
 .view {
   display: none;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .view.active {
   display: flex;
@@ -186,7 +186,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 14px 16px;
+  padding: 10px 12px;
   border-radius: var(--r-inner);
   background: var(--panel-2);
   border: 2px solid var(--line);
@@ -249,7 +249,7 @@ label {
   margin-left: 2px;
 }
 .h1-big {
-  font-size: clamp(56px, 19vw, 88px);
+  font-size: clamp(44px, 15vw, 68px);
   line-height: 1;
   font-weight: 800;
   text-transform: uppercase;
@@ -281,14 +281,14 @@ label {
 .card {
   background: var(--panel);
   border-radius: var(--r-slab);
-  padding: 22px;
-  box-shadow: 0 6px 0 var(--deep);
+  padding: 14px;
+  box-shadow: 0 4px 0 var(--deep);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .form-card {
-  gap: 16px;
+  gap: 12px;
 }
 .field-group {
   display: flex;
@@ -316,7 +316,7 @@ textarea::placeholder {
   color: #8d97ee;
 }
 .name-input {
-  padding: 15px 44px 15px 46px;
+  padding: 11px 40px 11px 42px;
   font-size: 17px;
   font-weight: 600;
 }
@@ -357,8 +357,8 @@ textarea::placeholder {
 .join-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px;
   border-radius: var(--r-inner);
   background: var(--panel-2);
 }
@@ -407,7 +407,7 @@ textarea::placeholder {
 }
 .code-slot {
   min-width: 0;
-  height: 56px;
+  height: 46px;
   position: relative;
   display: flex;
   align-items: center;
@@ -415,7 +415,7 @@ textarea::placeholder {
   border: 2px solid var(--line);
   border-radius: 14px;
   background: var(--deep);
-  font: 800 30px/1 var(--display);
+  font: 800 26px/1 var(--display);
   color: var(--ink);
   text-transform: uppercase;
 }
@@ -490,13 +490,13 @@ textarea::placeholder {
   justify-content: center;
   border: 0;
   border-radius: 99px;
-  min-height: 50px;
-  padding: 12px 22px;
+  min-height: 42px;
+  padding: 8px 18px;
   color: var(--ink);
   background: var(--panel-2);
   box-shadow: 0 4px 0 var(--deep);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   transition:
     transform 0.08s,
     box-shadow 0.08s;
@@ -530,13 +530,13 @@ textarea::placeholder {
   box-shadow: inset 0 0 0 2px #ffffff55;
 }
 .btn.big {
-  min-height: 58px;
-  font-size: 18px;
+  min-height: 48px;
+  font-size: 16px;
 }
 .btn.small {
-  min-height: 40px;
-  padding: 8px 16px;
-  font-size: 14px;
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
 }
 .btn.small.install-btn {
   align-self: center;
@@ -597,7 +597,7 @@ textarea::placeholder {
   flex: 1;
 }
 .hint.hint-box {
-  padding: 12px 14px;
+  padding: 9px 12px;
   border-radius: 14px;
   background: var(--panel-2);
   font-weight: 600;
@@ -785,8 +785,8 @@ textarea::placeholder {
 .lobby-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px;
   border-radius: var(--r-inner);
   background: var(--panel-2);
 }
@@ -1120,8 +1120,8 @@ textarea::placeholder {
 .exact-word-config {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px;
   border-radius: var(--r-inner);
   background: var(--lemon);
   color: var(--deep);
