@@ -18,7 +18,7 @@ export class LobbyComponent implements OnInit {
   readonly game = inject(GameService);
   readonly confirm = inject(ConfirmService);
   readonly menu = inject(MoreMenuService);
-  readonly categories = signal<Array<[string, string]>>([]);
+  readonly categories = signal<Array<{ key: string; label: string; wordCount: number }>>([]);
   readonly loadingCategories = signal(true);
   readonly selectedWord = signal("");
   readonly manualWord = signal("");
@@ -54,8 +54,14 @@ export class LobbyComponent implements OnInit {
       const res = await fetch("/api/categories");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const entries = Object.entries(data.categories || {}) as Array<[string, { label: string }]>;
-      this.categories.set(entries.map(([key, cat]) => [key, cat.label]));
+      const entries = Object.entries(data.categories || {}) as Array<[string, { label: string; wordCount?: number }]>;
+      this.categories.set(
+        entries.map(([key, cat]) => ({
+          key,
+          label: cat.label,
+          wordCount: typeof cat.wordCount === "number" ? cat.wordCount : 0,
+        })),
+      );
     } catch (err) {
       console.error("Failed to load categories:", err);
     } finally {
@@ -122,9 +128,9 @@ export class LobbyComponent implements OnInit {
   selectedCategories(): string[] {
     const value = this.game.room()?.config.category ?? "";
     if (value === "mezcla") {
-      return this.categories().map(([key]) => key);
+      return this.categories().map((cat) => cat.key);
     }
-    const available = new Set(this.categories().map(([key]) => key));
+    const available = new Set(this.categories().map((cat) => cat.key));
     return value.split(",").filter((key) => key.length > 0 && available.has(key));
   }
   isCategorySelected(key: string): boolean {
@@ -135,6 +141,10 @@ export class LobbyComponent implements OnInit {
     if (checked) selected.add(key);
     else selected.delete(key);
     this.setConfig("category", [...selected].join(","));
+  }
+  toggleCategory(key: string): void {
+    if (!this.isHost()) return;
+    this.setCategory(key, !this.isCategorySelected(key));
   }
   isAllCategoriesSelected(): boolean {
     const value = this.game.room()?.config.category ?? "";
@@ -148,6 +158,10 @@ export class LobbyComponent implements OnInit {
     } else {
       this.setConfig("category", "");
     }
+  }
+  toggleAllCategories(): void {
+    if (!this.isHost() || this.categories().length === 0) return;
+    this.setAllCategories(!this.isAllCategoriesSelected());
   }
   openMenu(player: { id: string; name: string }): void {
     this.menu.show(player);

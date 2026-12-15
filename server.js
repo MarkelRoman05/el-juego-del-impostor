@@ -244,11 +244,13 @@ function getAllCategories() {
   for (const [key, cat] of Object.entries(CATEGORIES)) {
     if (key === 'mezcla' || adminConfig.disabledCategories?.[key]) continue;
     const override = adminConfig.categoryOverrides?.[key];
-    builtIn[key] = { label: override?.label || cat.label, custom: false };
+    const words = cleanCategoryWords(override?.words || cat.words);
+    builtIn[key] = { label: override?.label || cat.label, wordCount: words.length, custom: false };
   }
   const custom = {};
   for (const [key, cat] of Object.entries(adminConfig.customCategories || {})) {
-    custom[key] = { label: cat.label, custom: true };
+    const words = cleanCategoryWords(cat.words);
+    custom[key] = { label: cat.label, wordCount: words.length, custom: true };
   }
   return orderCategories({ ...builtIn, ...custom });
 }

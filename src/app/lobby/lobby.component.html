@@ -42,17 +42,29 @@
             </div>
             <div class="category-config">
                 <div class="config-row"><span><impostor-icon name="books" /> Categorías</span>
-                    <b class="value">{{
-                        isAllCategoriesSelected() ? 'Todas (' + categories().length + ') seleccionadas' :
-                        selectedCategories().length + ' seleccionadas' }}</b>
+                    @if (!loadingCategories()) {
+                    <span class="category-meta">{{ selectedCategories().length }}/{{ categories().length }}</span>
+                    }
                 </div>
-                @if (loadingCategories()) {<p class="loading">Cargando categorías…</p>} @else {<label
-                    class="check-option"><input type="checkbox" [disabled]="!isHost()"
-                        [ngModel]="isAllCategoriesSelected()"
-                        (ngModelChange)="setAllCategories($event)"><span>TODAS</span></label>
-                @for (category of categories(); track category[0]) {<label class="check-option"><input type="checkbox"
-                        [disabled]="!isHost()" [ngModel]="isCategorySelected(category[0])"
-                        (ngModelChange)="setCategory(category[0], $event)"><span>{{ category[1] }}</span></label>}}
+                @if (loadingCategories()) {<p class="loading">Cargando categorías…</p>} @else {
+                <div class="category-chips" role="group" aria-label="Categorías">
+                    <button type="button" class="category-chip category-chip--all"
+                        [class.selected]="isAllCategoriesSelected()" role="checkbox"
+                        [attr.aria-checked]="isAllCategoriesSelected()"
+                        [disabled]="!isHost() || categories().length === 0" (click)="toggleAllCategories()">
+                        TODAS
+                    </button>
+                    @for (category of categories(); track category.key) {
+                    <button type="button" class="category-chip" [class.selected]="isCategorySelected(category.key)"
+                        role="checkbox" [attr.aria-checked]="isCategorySelected(category.key)" [disabled]="!isHost()"
+                        (click)="toggleCategory(category.key)">
+                        <span>{{ category.label }}</span>
+                        @if (category.wordCount > 0) {
+                        <span class="category-count">{{ category.wordCount }}</span>
+                        }
+                    </button>
+                    }
+                </div>}
             </div>
             <div class="config-row"><span><impostor-icon name="question" /> Pista a impostores</span><label
                     class="switch"><input type="checkbox" [disabled]="!isHost()"
