@@ -47,20 +47,20 @@
                     }
                 </div>
                 @if (loadingCategories()) {<p class="loading">Cargando categorías…</p>} @else {
-                <div class="category-chips" role="group" aria-label="Categorías">
-                    <button type="button" class="category-chip category-chip--all"
+                <div class="cat-chips" role="group" aria-label="Categorías">
+                    <button type="button" class="cat-chip cat-chip--all"
                         [class.selected]="isAllCategoriesSelected()" role="checkbox"
                         [attr.aria-checked]="isAllCategoriesSelected()"
                         [disabled]="!isHost() || categories().length === 0" (click)="toggleAllCategories()">
                         TODAS
                     </button>
                     @for (category of categories(); track category.key) {
-                    <button type="button" class="category-chip" [class.selected]="isCategorySelected(category.key)"
+                    <button type="button" class="cat-chip" [class.selected]="isCategorySelected(category.key)"
                         role="checkbox" [attr.aria-checked]="isCategorySelected(category.key)" [disabled]="!isHost()"
                         (click)="toggleCategory(category.key)">
                         <span>{{ category.label }}</span>
                         @if (category.wordCount > 0) {
-                        <span class="category-count">{{ category.wordCount }}</span>
+                        <span class="cat-count">{{ category.wordCount }}</span>
                         }
                     </button>
                     }

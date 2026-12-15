@@ -967,12 +967,12 @@ textarea::placeholder {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.category-chips {
+.cat-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
-.category-chip {
+.cat-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -987,7 +987,7 @@ textarea::placeholder {
   box-shadow: 0 3px 0 var(--deep);
   transition: transform 0.07s ease, box-shadow 0.07s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
-.category-chip--all {
+.cat-chip--all {
   font-family: var(--display);
   font-size: 16px;
   font-weight: 900;
@@ -996,7 +996,7 @@ textarea::placeholder {
   color: var(--lemon);
   padding: 5px 12px 4px;
 }
-.category-chip .category-count {
+.cat-chip .cat-count {
   font-family: var(--display);
   font-size: 14px;
   font-weight: 800;
@@ -1007,37 +1007,37 @@ textarea::placeholder {
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
-  .category-chip:not(:disabled):hover {
+  .cat-chip:not(:disabled):hover {
     border-color: var(--lemon);
     transform: translateY(-1px);
     box-shadow: 0 4px 0 var(--deep);
   }
-  .category-chip.selected:not(:disabled):hover {
+  .cat-chip.selected:not(:disabled):hover {
     box-shadow: 0 4px 0 var(--lemon-deep);
   }
 }
-.category-chip:not(:disabled):active {
+.cat-chip:not(:disabled):active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--deep);
 }
-.category-chip.selected:not(:disabled):active {
+.cat-chip.selected:not(:disabled):active {
   box-shadow: 0 1px 0 var(--lemon-deep);
 }
-.category-chip.selected {
+.cat-chip.selected {
   background: var(--lemon);
   border-color: var(--lemon);
   color: var(--deep);
   box-shadow: 0 3px 0 var(--lemon-deep);
 }
-.category-chip.selected .category-count {
+.cat-chip.selected .cat-count {
   background: var(--deep);
   color: var(--lemon);
 }
-.category-chip:disabled {
+.cat-chip:disabled {
   cursor: default;
   opacity: 0.65;
 }
-.category-chip.selected:disabled {
+.cat-chip.selected:disabled {
   opacity: 0.95;
 }
 .stepper {
