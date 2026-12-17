@@ -36,7 +36,7 @@ docker compose up -d impostor >> "$LOG_FILE" 2>&1
 
 # Purge Cloudflare cache
 echo "[$(date)] Purging Cloudflare cache..." >> "$LOG_FILE"
-CF_TOKEN=$(cat ~/infraestructura/cloudflare-api-token.txt | tr -d '\n')
+CF_TOKEN=$(cat ~/infraestructura/secrets/cloudflare-api-token.txt | tr -d '\n')
 ZONE_ID="3f7e81b915ad872cd2e2e4a274e6d70f"
 PURGE_RESULT=$(curl -s -X DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
   -H "Authorization: Bearer $CF_TOKEN" \
