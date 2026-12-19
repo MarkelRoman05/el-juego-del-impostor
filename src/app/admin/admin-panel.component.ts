@@ -610,10 +610,8 @@ export class AdminPanelComponent implements OnInit {
   private editKey = "";
 
   async ngOnInit(): Promise<void> {
-    if (!this.admin.isAuthenticated()) {
-      this.router.navigate(["/admin/login"]);
-      return;
-    }
+    const ok = await this.admin.checkSession(true);
+    if (!ok) return;
     await this.admin.loadCategories();
     this.editPistas = [];
   }
@@ -887,7 +885,6 @@ export class AdminPanelComponent implements OnInit {
   }
 
   logout(): void {
-    this.admin.logout();
-    this.router.navigate(["/"]);
+    void this.admin.logout();
   }
 }

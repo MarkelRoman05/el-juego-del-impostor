@@ -26,6 +26,10 @@ try {
 } catch {}
 const ADMIN_USER = process.env.ADMIN_USER || fileCredentials.username || '';
 const ADMIN_PASS = process.env.ADMIN_PASS || fileCredentials.password || '';
+const SSO_ALLOWED_USER = (process.env.SSO_ALLOWED_USER || '').trim();
+const SSO_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const SSO_LOGOUT_URL = 'https://sso.markel05.me/logout';
+const ssoSessions = new Map(); // sid -> { username, csrfToken, expiresAt }
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const JOIN_WINDOW_MS = 60 * 1000;
@@ -42,7 +46,13 @@ const io = new Server(server, {
 });
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json());
+app.use('/api/admin', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'dist', 'el-impostor', 'browser'), {
   maxAge: '1h',
   setHeaders(res, filePath) {
@@ -61,7 +71,40 @@ app.get('/api/categories', (_req, res) => {
 /* admin: endpoints                                                    */
 /* ------------------------------------------------------------------ */
 
+app.get('/api/admin/sso', (req, res) => {
+  const ssoUser = getSsoUser(req);
+  if (!ssoUser) {
+    return res.status(401).json({ error: 'SSO requerido' });
+  }
+  ensureSsoSession(req, res, ssoUser);
+  return res.redirect(302, '/#/admin');
+});
+
+app.get('/api/admin/me', (req, res) => {
+  if (SSO_ALLOWED_USER) {
+    const ssoUser = getSsoUser(req);
+    if (!ssoUser) {
+      return res.status(401).json({ error: 'SSO requerido' });
+    }
+    const session = ensureSsoSession(req, res, ssoUser);
+    return res.json({
+      authenticated: true,
+      username: ssoUser,
+      csrfToken: session.csrfToken,
+      sso: true,
+    });
+  }
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (validateAdminToken(token)) {
+    return res.json({ authenticated: true, username: ADMIN_USER, sso: false });
+  }
+  return res.status(401).json({ authenticated: false, error: 'No autorizado' });
+});
+
 app.post('/api/admin/login', (req, res) => {
+  if (SSO_ALLOWED_USER) {
+    return res.status(403).json({ error: 'Usa el inicio de sesión SSO.' });
+  }
   const now = Date.now();
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const attempts = (loginAttempts.get(ip) || []).filter((at) => now - at < LOGIN_WINDOW_MS);
@@ -78,6 +121,15 @@ app.post('/api/admin/login', (req, res) => {
   attempts.push(now);
   loginAttempts.set(ip, attempts);
   res.status(401).json({ error: 'Credenciales incorrectas' });
+});
+
+app.post('/api/admin/logout', adminAuth, (req, res) => {
+  if (req.ssoSessionId) {
+    ssoSessions.delete(req.ssoSessionId);
+  }
+  clearSsoCookie(req, res);
+  const rd = `${isSecureRequest(req) ? 'https' : 'http'}://${req.headers.host || 'impostor.markel05.me'}/`;
+  res.json({ ok: true, logoutUrl: `${SSO_LOGOUT_URL}?rd=${encodeURIComponent(rd)}` });
 });
 
 app.get('/api/admin/rooms', adminAuth, (_req, res) => {
@@ -352,7 +404,110 @@ function validateAdminToken(token) {
   return true;
 }
 
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function parseCookies(cookieHeader) {
+  const result = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return result;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      result[key] = decodeURIComponent(val);
+    } catch {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+function isSecureRequest(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+function ssoCookieName(req) {
+  return isSecureRequest(req) ? '__Host-impostor_admin_session' : 'impostor_admin_session';
+}
+
+function setSsoCookie(req, res, value, maxAgeSec) {
+  const parts = [
+    `${ssoCookieName(req)}=${encodeURIComponent(value)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isSecureRequest(req)) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearSsoCookie(req, res) {
+  setSsoCookie(req, res, '', 0);
+}
+
+function getSsoUser(req) {
+  if (!SSO_ALLOWED_USER) return null;
+  const headerVal = req.headers['remote-user'];
+  if (typeof headerVal !== 'string') return null;
+  const candidate = headerVal.trim();
+  if (!candidate) return null;
+  return timingSafeEqualStr(candidate, SSO_ALLOWED_USER) ? candidate : null;
+}
+
+function getSsoSession(req, expectedUser) {
+  const cookies = parseCookies(req.headers.cookie);
+  const sid = cookies[ssoCookieName(req)] || cookies['__Host-impostor_admin_session'] || cookies.impostor_admin_session;
+  if (!sid) return null;
+  const session = ssoSessions.get(sid);
+  if (!session) return null;
+  if (Date.now() > session.expiresAt || (expectedUser && !timingSafeEqualStr(session.username, expectedUser))) {
+    ssoSessions.delete(sid);
+    return null;
+  }
+  return { sessionId: sid, ...session };
+}
+
+function ensureSsoSession(req, res, username) {
+  const existing = getSsoSession(req, username);
+  if (existing) return existing;
+  const sessionId = crypto.randomBytes(32).toString('hex');
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  const session = { username, csrfToken, expiresAt: Date.now() + SSO_SESSION_TTL_MS };
+  ssoSessions.set(sessionId, session);
+  setSsoCookie(req, res, sessionId, Math.floor(SSO_SESSION_TTL_MS / 1000));
+  return { sessionId, ...session };
+}
+
 function adminAuth(req, res, next) {
+  if (SSO_ALLOWED_USER) {
+    const ssoUser = getSsoUser(req);
+    if (!ssoUser) {
+      return res.status(401).json({ error: 'No autorizado' });
+    }
+    const session = getSsoSession(req, ssoUser);
+    if (!session) {
+      return res.status(401).json({ error: 'Sesión SSO no iniciada' });
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+      const headerToken = req.headers['x-csrf-token'];
+      if (typeof headerToken !== 'string' || !timingSafeEqualStr(headerToken, session.csrfToken)) {
+        return res.status(403).json({ error: 'Token CSRF inválido' });
+      }
+    }
+    req.ssoUser = ssoUser;
+    req.ssoSessionId = session.sessionId;
+    return next();
+  }
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!validateAdminToken(token)) {
     return res.status(401).json({ error: 'No autorizado' });
@@ -360,16 +515,20 @@ function adminAuth(req, res, next) {
   next();
 }
 
-// Cleanup periódico de tokens expirados
+// Cleanup periódico de tokens y sesiones expiradas
 setInterval(() => {
+  const now = Date.now();
   let changed = false;
   for (const [token, expiry] of adminTokens) {
-    if (expiry < Date.now()) {
+    if (expiry < now) {
       adminTokens.delete(token);
       changed = true;
     }
   }
   if (changed) saveAdminTokens();
+  for (const [sid, session] of ssoSessions) {
+    if (now > session.expiresAt) ssoSessions.delete(sid);
+  }
 }, 60 * 60 * 1000);
 
 function genCode() {

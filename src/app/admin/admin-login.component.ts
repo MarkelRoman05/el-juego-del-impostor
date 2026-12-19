@@ -2,17 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
-  signal,
+  OnInit,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { FormsModule } from "@angular/forms";
 import { AdminService } from "./admin.service";
 import { IconComponent } from "../icon/icon.component";
 
 @Component({
   selector: "impostor-admin-login",
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="view active admin-login-view">
@@ -21,42 +20,20 @@ import { IconComponent } from "../icon/icon.component";
         <h1>Admin</h1>
       </header>
       <div class="card form-card">
-        <form (ngSubmit)="login()">
-          <label for="username">Usuario</label>
-          <input
-            id="username"
-            type="text"
-            [(ngModel)]="username"
-            name="username"
-            placeholder="Usuario"
-            autocomplete="username"
-            [disabled]="admin.loading()"
-            (keydown.enter)="$event.preventDefault(); passwordInput.focus()"
-          />
-          <label for="password">Contraseña</label>
-          <input
-            #passwordInput
-            id="password"
-            type="password"
-            [(ngModel)]="password"
-            name="password"
-            placeholder="Contraseña"
-            autocomplete="current-password"
-            [disabled]="admin.loading()"
-          />
-          @if (admin.error()) {
-            <p class="error-msg">{{ admin.error() }}</p>
-          }
-          <button
-            type="submit"
-            class="btn primary big"
-            style="margin-top: 13px;"
-            [disabled]="admin.loading()"
-          >
-            <impostor-icon name="lock" />
-            {{ admin.loading() ? "Entrando..." : "Entrar" }}
-          </button>
-        </form>
+        <p class="hint" style="text-align: center; margin: 0 0 14px;">
+          Iniciando sesión con SSO...
+        </p>
+        @if (admin.error()) {
+          <p class="error-msg">{{ admin.error() }}</p>
+        }
+        <button
+          type="button"
+          class="btn primary big"
+          (click)="loginWithSso()"
+        >
+          <impostor-icon name="lock" />
+          Entrar con SSO
+        </button>
         <button class="btn ghost" (click)="goBack()">Volver al juego</button>
       </div>
     </section>
@@ -83,19 +60,19 @@ import { IconComponent } from "../icon/icon.component";
     `,
   ],
 })
-export class AdminLoginComponent {
+export class AdminLoginComponent implements OnInit {
   readonly admin = inject(AdminService);
   readonly router = inject(Router);
 
-  username = "";
-  password = "";
-
-  async login(): Promise<void> {
-    if (!this.username.trim() || !this.password) return;
-    const success = await this.admin.login(this.username.trim(), this.password);
-    if (success) {
+  async ngOnInit(): Promise<void> {
+    const ok = await this.admin.checkSession(true);
+    if (ok) {
       await this.router.navigate(["/admin"]);
     }
+  }
+
+  loginWithSso(): void {
+    this.admin.startSsoLogin();
   }
 
   goBack(): void {
