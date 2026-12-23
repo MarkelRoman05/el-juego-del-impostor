@@ -17,6 +17,10 @@ import { IconComponent } from "../icon/icon.component";
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    "(document:click)": "closeProfileMenu()",
+    "(document:keydown.escape)": "closeProfileMenu()",
+  },
   template: `
     <section class="view active admin-panel-view">
       @if (!admin.isAuthenticated()) {
@@ -27,9 +31,97 @@ import { IconComponent } from "../icon/icon.component";
             <impostor-icon name="detective" />
             Panel Admin
           </h2>
-          <button class="btn ghost small" (click)="logout()">
-            Cerrar sesión
-          </button>
+          <div class="admin-header-actions">
+            <button
+              type="button"
+              class="btn ghost small back-game-btn"
+              (click)="goToGame()"
+              title="Volver al juego sin cerrar la sesión SSO"
+            >
+              <svg
+                class="action-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+              <span>Volver al juego</span>
+            </button>
+
+            <div class="sso-profile" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="sso-profile-btn"
+                [class.open]="profileMenuOpen()"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="profileMenuOpen()"
+                aria-label="Perfil de sesión SSO"
+                (click)="toggleProfileMenu()"
+              >
+                <span class="sso-avatar" aria-hidden="true">{{ userInitial() }}</span>
+                <span class="sso-profile-name">{{ admin.username() || "Markel05" }}</span>
+                <svg
+                  class="sso-chevron"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              @if (profileMenuOpen()) {
+                <div
+                  class="sso-profile-menu"
+                  role="menu"
+                  aria-label="Información de sesión SSO"
+                >
+                  <div class="sso-profile-meta">
+                    <div class="sso-profile-user">
+                      {{ admin.username() || "Markel05" }}
+                    </div>
+                    <div class="sso-profile-badge">
+                      <span class="sso-status-dot" aria-hidden="true"></span>
+                      <span>Sesión iniciada mediante SSO</span>
+                    </div>
+                  </div>
+                  <div class="sso-menu-divider" role="separator"></div>
+                  <button
+                    type="button"
+                    class="sso-logout-item"
+                    role="menuitem"
+                    (click)="logout()"
+                  >
+                    <svg
+                      class="action-svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span>Cerrar sesión SSO</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
         </header>
 
         <div class="admin-tabs">
@@ -336,10 +428,141 @@ import { IconComponent } from "../icon/icon.component";
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
       }
       .admin-header h2 {
         margin: 0;
         font-size: 24px;
+      }
+      .admin-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .back-game-btn {
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .action-svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+      }
+      .sso-profile {
+        position: relative;
+      }
+      .sso-profile-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px 4px 5px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+      .sso-profile-btn:hover,
+      .sso-profile-btn.open {
+        border-color: var(--lemon);
+        background: var(--panel-2);
+      }
+      .sso-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--lemon);
+        color: var(--deep);
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .sso-profile-name {
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sso-chevron {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        flex: none;
+        transition: transform 150ms ease;
+      }
+      .sso-profile-btn.open .sso-chevron {
+        transform: rotate(180deg);
+      }
+      .sso-profile-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 244px;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.72);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .sso-profile-meta {
+        padding: 2px 4px;
+      }
+      .sso-profile-user {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .sso-profile-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 3px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--green);
+      }
+      .sso-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 8px rgba(78, 230, 160, 0.65);
+        flex: none;
+      }
+      .sso-menu-divider {
+        height: 1px;
+        background: var(--line);
+        opacity: 0.7;
+      }
+      .sso-logout-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--tomato);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        transition: background-color 150ms ease;
+      }
+      .sso-logout-item:hover {
+        background: rgba(255, 106, 85, 0.14);
       }
       .admin-tabs {
         display: flex;
@@ -599,6 +822,7 @@ export class AdminPanelComponent implements OnInit {
   readonly bulkText = signal("");
   readonly dragIndex = signal<number | null>(null);
   readonly dragTarget = signal<number | null>(null);
+  readonly profileMenuOpen = signal(false);
 
   editLabel = "";
   editWords: string[] = [];
@@ -884,7 +1108,28 @@ export class AdminPanelComponent implements OnInit {
     if (!ok) await this.admin.loadCategories();
   }
 
+  userInitial(): string {
+    const name = (this.admin.username() || "M").trim();
+    return (name[0] || "M").toUpperCase();
+  }
+
+  toggleProfileMenu(): void {
+    this.profileMenuOpen.update((v) => !v);
+  }
+
+  closeProfileMenu(): void {
+    if (this.profileMenuOpen()) {
+      this.profileMenuOpen.set(false);
+    }
+  }
+
+  goToGame(): void {
+    this.closeProfileMenu();
+    void this.router.navigate(["/"]);
+  }
+
   logout(): void {
+    this.closeProfileMenu();
     void this.admin.logout();
   }
 }
