@@ -3,8 +3,11 @@ const http = require('http');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
+const fs = require('fs');
 const PORT = 9876;
-const WEBHOOK_SECRET = '8786f4f4d976917630055a1761d42bcefcfe3a64b5c1d0cccaaba8b779f9137b';
+const HOST = process.env.WEBHOOK_HOST || '172.18.0.1';
+const SECRET_FILE = process.env.WEBHOOK_SECRET_FILE || '/home/ubuntu/infraestructura/secrets/.impostor-webhook-secret';
+const WEBHOOK_SECRET = (process.env.WEBHOOK_SECRET || fs.readFileSync(SECRET_FILE, 'utf8')).trim();
 const DEPLOY_SCRIPT = '/home/ubuntu/infraestructura/DESARROLLO/impostor/deploy.sh';
 const LOG_FILE = '/home/ubuntu/.hermes/logs/impostor-webhook.log';
 
@@ -14,9 +17,12 @@ function log(msg) {
 }
 
 function verifySignature(payload, signature) {
-  if (!signature) return false;
+  if (typeof signature !== 'string' || !signature.startsWith('sha256=')) return false;
   const expected = 'sha256=' + crypto.createHmac('sha256', WEBHOOK_SECRET).update(payload).digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+  const a = Buffer.from(signature, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 const server = http.createServer((req, res) => {
@@ -87,7 +93,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  log(`🎣 Webhook receiver listening on port ${PORT}`);
-  console.log(`Webhook receiver listening on http://0.0.0.0:${PORT}`);
+server.listen(PORT, HOST, () => {
+  log(`🎣 Webhook receiver listening on ${HOST}:${PORT}`);
+  console.log(`Webhook receiver listening on http://${HOST}:${PORT}`);
 });
