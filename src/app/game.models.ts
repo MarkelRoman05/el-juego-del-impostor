@@ -68,6 +68,17 @@ export interface ToastItem {
   paused?: boolean;
 }
 
+export interface WordOptionMeta {
+  word: string;
+  category: string;
+  info: string;
+}
+
+export interface RoundIntro {
+  impostorCount: number;
+  durationMs: number;
+}
+
 export interface ToastOptions {
   tone?: ToastTone;
   lead?: string;

@@ -558,7 +558,7 @@ function createRoom(hostId, hostName) {
     originalHostId: hostId,
     phase: 'lobby',           // lobby | round | gameover
     players: new Map(),       // id -> { id, name, connected, reconnectToken }
-    config: { impostors: 1, category: '', customWords: '', impostorHint: false, hostPlays: true, hostWordFromCatalog: false, customPista: '', customInfo: '' },
+    config: { impostors: 1, category: '', customWords: '', impostorHint: false, hostPlays: true, hostWordFromCatalog: false, customPista: '', customInfo: '', selectedImpostorIds: [] },
     word: null,
     categoryLabel: null,
     starterName: null,
@@ -642,6 +642,57 @@ function getCategoryWordOptions(room) {
     return CATEGORIES[key] ? CATEGORIES[key].words : [];
   });
   return [...new Set(pool)];
+}
+function getCategoryWordOptionsMeta(room) {
+  if (!room.config.category) return [];
+  const customCats = adminConfig.customCategories || {};
+  const byWord = new Map();
+  for (const key of categoryKeys(room.config.category)) {
+    if (key === 'personalizadas') continue;
+    const custom = customCats[key];
+    const override = adminConfig.categoryOverrides?.[key];
+    const base = CATEGORIES[key];
+    const label = custom?.label || override?.label || base?.label || key;
+    const words = custom?.words || override?.words || base?.words || [];
+    const infos = custom?.infos || override?.infos || base?.infos || [];
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (!word) continue;
+      const rawInfo = Array.isArray(infos) && typeof infos[i] === 'string' ? infos[i].trim() : '';
+      let entry = byWord.get(word);
+      if (!entry) {
+        entry = { word, categories: new Set(), info: '' };
+        byWord.set(word, entry);
+      }
+      entry.categories.add(label);
+      if (!entry.info && rawInfo) entry.info = rawInfo;
+    }
+  }
+  return [...byWord.values()]
+    .map((entry) => ({
+      word: entry.word,
+      category: [...entry.categories].join(' + '),
+      info: entry.info,
+    }))
+    .sort((a, b) => a.word.localeCompare(b.word));
+}
+function sanitizeSelectedImpostorIds(room, candidateIds = room.config.selectedImpostorIds) {
+  if (room.config.hostPlays !== false || !Array.isArray(candidateIds)) return [];
+  const eligible = new Set(
+    [...room.players.values()]
+      .filter((p) => p.connected && isPlayingPlayer(room, p.id))
+      .map((p) => p.id)
+  );
+  const limit = Math.max(1, Number(room.config.impostors) || 1);
+  const seen = new Set();
+  const result = [];
+  for (const id of candidateIds) {
+    if (typeof id !== 'string' || !eligible.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+    if (result.length >= limit) break;
+  }
+  return result;
 }
 function categoryLabelForWord(room, word) {
   return categoryKeys(room.config.category).map((key) => {
@@ -743,10 +794,28 @@ function startRound(room) {
     : categoryLabelForWord(room, word) || categoryLabel;
 
   // Evita repetir impostores de la ronda anterior siempre que haya suficientes jugadores
-  // alternativos; si no quedan, vuelve al pool completo.
+  // alternativos; si no quedan, vuelve al pool completo. Si el admin no juega y eligió
+  // impostor(es) manualmente, respeta su elección y completa al azar lo que falte.
   const impostorIds = room.impostorIds
     || (() => {
+      const connectedIds = new Set(connected.map((p) => p.id));
+      const chosen = room.config.hostPlays === false
+        ? sanitizeSelectedImpostorIds(room).filter((id) => connectedIds.has(id)).slice(0, impostors)
+        : [];
+      if (chosen.length === impostors) {
+        return new Set(chosen);
+      }
       const previous = room.previousImpostorIds;
+      if (chosen.length > 0) {
+        const remaining = impostors - chosen.length;
+        const remainingPlayers = connected.filter((p) => !chosen.includes(p.id));
+        const fresh = previous
+          ? remainingPlayers.filter((p) => !previous.has(p.id))
+          : remainingPlayers;
+        const pool = fresh.length >= remaining ? fresh : remainingPlayers;
+        const picked = shuffle(pool.map((p) => p.id)).slice(0, remaining);
+        return new Set([...chosen, ...picked]);
+      }
       const fresh = previous
         ? connected.filter((p) => !previous.has(p.id))
         : connected;
@@ -794,7 +863,7 @@ function startRound(room) {
     io.sockets.sockets.get(host.id)?.emit('round:started', payload);
   }
 
-  setPhase(room, 'round', { startedAt: room.startedAt, starter: room.starterName, starterId: room.starterId });
+  setPhase(room, 'round', { startedAt: room.startedAt, starter: room.starterName, starterId: room.starterId, impostorCount: impostorIds.size });
 }
 
 function finishGame(room) {
@@ -826,6 +895,7 @@ function resetToLobby(room) {
   room.waitingIds = new Set();
   room.roleByPlayer = new Map();
   room.revealData = null;
+  room.config.selectedImpostorIds = [];
   broadcastLobby(room);
   io.to(room.code).emit('phase:changed', { phase: 'lobby' });
   // El cliente vacía la lista al volver al lobby: se reenvía al anfitrión
@@ -833,6 +903,8 @@ function resetToLobby(room) {
   const hostSock = room.hostId && io.sockets.sockets.get(room.hostId);
   if (hostSock && room.config.hostPlays === false) {
     hostSock.emit('word:options', getCategoryWordOptions(room).sort((a, b) => a.localeCompare(b)));
+    hostSock.emit('word:optionsMeta', getCategoryWordOptionsMeta(room));
+    hostSock.emit('impostor:selected', []);
   }
 }
 
@@ -882,6 +954,9 @@ io.on('connection', (socket) => {
       room.waitingIds.delete(oldId);
       room.waitingIds.add(newId);
     }
+    if (Array.isArray(room.config.selectedImpostorIds) && room.config.selectedImpostorIds.includes(oldId)) {
+      room.config.selectedImpostorIds = room.config.selectedImpostorIds.map((id) => (id === oldId ? newId : id));
+    }
     const role = room.roleByPlayer.get(oldId);
     if (role) {
       room.roleByPlayer.delete(oldId);
@@ -892,8 +967,19 @@ io.on('connection', (socket) => {
   function sendWordOptions(room, sock) {
     if (sock.id === room.hostId && room.config.hostPlays === false) {
       sock.emit('word:options', getCategoryWordOptions(room).sort((a, b) => a.localeCompare(b)));
+      sock.emit('word:optionsMeta', getCategoryWordOptionsMeta(room));
     } else {
       sock.emit('word:options', []);
+      sock.emit('word:optionsMeta', []);
+    }
+  }
+
+  function sendSelectedImpostors(room, sock) {
+    if (!sock) return;
+    if (sock.id === room.hostId && room.config.hostPlays === false) {
+      sock.emit('impostor:selected', sanitizeSelectedImpostorIds(room));
+    } else {
+      sock.emit('impostor:selected', []);
     }
   }
 
@@ -906,7 +992,7 @@ io.on('connection', (socket) => {
       return;
     }
     if (room.phase === 'round') {
-      if (room.starterName) sock.emit('phase:changed', { phase: 'round', starter: room.starterName, starterId: room.starterId, startedAt: room.startedAt });
+      if (room.starterName) sock.emit('phase:changed', { phase: 'round', starter: room.starterName, starterId: room.starterId, startedAt: room.startedAt, impostorCount: room.impostorIds ? room.impostorIds.size : room.config.impostors });
       const role = room.roleByPlayer.get(pid);
       if (role) sock.emit('round:started', role);
     } else if (room.phase === 'gameover' && room.revealData) {
@@ -937,11 +1023,13 @@ io.on('connection', (socket) => {
       // Desconexión real: se conserva para permitir reconexión.
       p.connected = false;
     }
+    room.config.selectedImpostorIds = sanitizeSelectedImpostorIds(room);
     room.lastActivity = Date.now();
     if (remove && ![...room.players.values()].some((player) => player.connected)) {
       endRoom(room);
       return;
     }
+    sendSelectedImpostors(room, room.hostId && io.sockets.sockets.get(room.hostId));
     broadcastLobby(room);
   }
 
@@ -1022,6 +1110,7 @@ io.on('connection', (socket) => {
       ackOk(ack);
       socket.emit('room:joined', { room: serializeRoom(room), me: socket.id, reconnectToken: p.reconnectToken });
       sendWordOptions(room, socket);
+      sendSelectedImpostors(room, socket);
       broadcastLobby(room);
       replayRoundState(room, socket);
       return;
@@ -1054,6 +1143,7 @@ io.on('connection', (socket) => {
     ackOk(ack);
       socket.emit('room:joined', { room: serializeRoom(room), me: socket.id, reconnectToken: reconnectTokenForPlayer });
       sendWordOptions(room, socket);
+      sendSelectedImpostors(room, socket);
       broadcastLobby(room);
       replayRoundState(room, socket);
   });
@@ -1106,10 +1196,18 @@ io.on('connection', (socket) => {
     if (typeof cfg.customPista === 'string') room.config.customPista = cfg.customPista.trim().slice(0, 120);
     if (typeof cfg.customInfo === 'string') room.config.customInfo = cfg.customInfo.trim().slice(0, 240);
     if (typeof cfg.impostorHint !== 'undefined') room.config.impostorHint = cfg.impostorHint === true;
-    if (typeof cfg.hostPlays !== 'undefined') room.config.hostPlays = cfg.hostPlays !== false;
+    if (typeof cfg.hostPlays !== 'undefined') {
+      room.config.hostPlays = cfg.hostPlays !== false;
+      if (room.config.hostPlays !== false) room.config.selectedImpostorIds = [];
+    }
     if (typeof cfg.hostWordFromCatalog !== 'undefined') room.config.hostWordFromCatalog = cfg.hostWordFromCatalog === true;
+    if (Array.isArray(cfg.selectedImpostorIds)) {
+      room.config.selectedImpostorIds = sanitizeSelectedImpostorIds(room, cfg.selectedImpostorIds);
+    }
+    room.config.selectedImpostorIds = sanitizeSelectedImpostorIds(room);
     room.lastActivity = Date.now();
     sendWordOptions(room, socket);
+    sendSelectedImpostors(room, socket);
     broadcastLobby(room);
     ackOk(ack);
   });
@@ -1127,7 +1225,9 @@ io.on('connection', (socket) => {
       target.data.playerId = null;
     }
     room.players.delete(playerId);
+    room.config.selectedImpostorIds = sanitizeSelectedImpostorIds(room);
     room.lastActivity = Date.now();
+    sendSelectedImpostors(room, room.hostId && io.sockets.sockets.get(room.hostId));
     broadcastLobby(room);
     ackOk(ack);
   });
@@ -1138,9 +1238,13 @@ io.on('connection', (socket) => {
     if (room.phase === 'round' && room.config.hostPlays === false) return ackErr(ack, 'No se puede cambiar de anfitrión durante la ronda si el anfitrión no juega');
     if (!playerId || !room.players.has(playerId)) return ackErr(ack, 'Jugador no encontrado');
     if (playerId === room.hostId) return ackOk(ack);
+    const prevHostId = room.hostId;
     room.hostId = playerId;
     room.originalHostId = playerId;
+    room.config.selectedImpostorIds = [];
     room.lastActivity = Date.now();
+    sendSelectedImpostors(room, prevHostId && io.sockets.sockets.get(prevHostId));
+    sendSelectedImpostors(room, io.sockets.sockets.get(playerId));
     broadcastLobby(room);
     io.to(room.code).emit('host:changed', { name: room.players.get(playerId)?.name ?? '' });
     ackOk(ack);

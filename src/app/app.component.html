@@ -19,6 +19,31 @@
   }
 </main>
 <impostor-toast-container />
+@if (game.roundIntro(); as intro) {
+<section class="round-intro-stage" role="status" aria-live="polite">
+  <div class="round-intro-card">
+    <span class="round-intro-eyebrow">Empieza la partida</span>
+    <div class="round-intro-icon"><impostor-icon name="detective" /></div>
+    <h2 class="round-intro-title">
+      @if (intro.impostorCount === 1) {
+        Hay 1 impostor en la partida
+      } @else {
+        Hay {{ intro.impostorCount }} impostores en la partida
+      }
+    </h2>
+    <div class="round-intro-bar" aria-hidden="true">
+      <i [style.animation-duration]="intro.durationMs + 'ms'"></i>
+    </div>
+    <p class="round-intro-meta">
+      @if (intro.impostorCount === 1) {
+        Encontradlo antes de que sea demasiado tarde. ¡Adelante!
+      } @else {
+        Encontradles antes de que sea demasiado tarde. ¡Adelante!
+      }
+    </p>
+  </div>
+</section>
+}
 @if (game.reconnecting()) { <div class="conn-overlay">
   <div class="big-emoji"><impostor-icon name="plug" /></div>
   <p>Reconectando…</p>

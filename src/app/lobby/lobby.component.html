@@ -70,7 +70,7 @@
                     class="switch"><input type="checkbox" [disabled]="!isHost()"
                         [ngModel]="game.room()?.config?.impostorHint"
                         (ngModelChange)="setConfig('impostorHint', $event)"><i></i></label></div>
-            @if (isHost()) {<div class="config-row"><span><impostor-icon name="game" /> ¿Quieres jugar?</span>
+            @if (isHost()) {<div class="config-row"><span><impostor-icon name="game" /> ¿Quieres jugar?<button type="button" class="info-help-btn" aria-label="Qué es el modo anfitrión" (click)="hostPlaysHelpOpen.set(true)"><impostor-icon name="question" /></button></span>
                 <label class="switch"><input type="checkbox" [ngModel]="game.room()?.config?.hostPlays !== false"
                         (ngModelChange)="setConfig('hostPlays', $event)"><i></i></label>
             </div>}
@@ -86,23 +86,55 @@
                     <span>@if (selectedWord()) { {{ selectedWord() }} } @else if (hasSelectedCategory()) { Elige una palabra existente… } @else { Selecciona una categoría… }</span>
                     <impostor-icon name="books" />
                 </button>
-                <input id="exact-word" type="text" maxlength="40" [ngModel]="manualWord()"
-                    (ngModelChange)="setManualWord($event)" placeholder="O escribe cualquier palabra…"
-                    autocomplete="off" />
+                <div class="picker-search-wrap">
+                    <input id="exact-word" type="text" maxlength="40" [ngModel]="manualWord()"
+                        (ngModelChange)="setManualWord($event)" placeholder="O escribe cualquier palabra…"
+                        autocomplete="off" />
+                    @if (manualWord()) {
+                    <button type="button" class="btn-clear" (click)="setManualWord('')" aria-label="Borrar palabra">
+                        <impostor-icon name="cross" />
+                    </button>
+                    }
+                </div>
                 @if (manualWord().trim()) {
                 @if (game.room()?.config?.impostorHint) {
                 <label for="custom-pista"><impostor-icon name="question" /> Pista (opcional)</label>
-                <input id="custom-pista" type="text" maxlength="120" [ngModel]="customPista()"
-                    (ngModelChange)="setCustomPista($event)" placeholder="Una pista para el impostor…"
-                    autocomplete="off" />
+                <div class="picker-search-wrap">
+                    <input id="custom-pista" type="text" maxlength="120" [ngModel]="customPista()"
+                        (ngModelChange)="setCustomPista($event)" placeholder="Una pista para el impostor…"
+                        autocomplete="off" />
+                    @if (customPista()) {
+                    <button type="button" class="btn-clear" (click)="setCustomPista('')" aria-label="Borrar pista">
+                        <impostor-icon name="cross" />
+                    </button>
+                    }
+                </div>
                 }
                 <label for="custom-info"><impostor-icon name="info" /> Info extra (opcional)</label>
-                <input id="custom-info" type="text" maxlength="240" [ngModel]="customInfo()"
-                    (ngModelChange)="setCustomInfo($event)" placeholder="Un dato sobre la palabra…"
-                    autocomplete="off" />
+                <div class="picker-search-wrap">
+                    <input id="custom-info" type="text" maxlength="240" [ngModel]="customInfo()"
+                        (ngModelChange)="setCustomInfo($event)" placeholder="Un dato sobre la palabra…"
+                        autocomplete="off" />
+                    @if (customInfo()) {
+                    <button type="button" class="btn-clear" (click)="setCustomInfo('')" aria-label="Borrar info extra">
+                        <impostor-icon name="cross" />
+                    </button>
+                    }
+                </div>
                 }
                 <small>
                     Si no eliges o escribes una palabra, se elegirá una al azar.
+                </small>
+                <label for="impostor-picker-trigger"><impostor-icon name="detective" /> {{ targetImpostorCount() > 1 ? 'Impostores de esta partida' : 'Impostor de esta partida' }}</label>
+                <button id="impostor-picker-trigger" type="button" class="word-picker-trigger"
+                    [class.is-placeholder]="selectedImpostorNames().length === 0"
+                    [disabled]="eligibleImpostorPlayers().length === 0" aria-haspopup="dialog"
+                    (click)="openImpostorPicker()">
+                    <span>@if (selectedImpostorNames().length > 0) { {{ selectedImpostorNames().join(', ') }} } @else if (eligibleImpostorPlayers().length === 0) { Esperando jugadores… } @else if (targetImpostorCount() > 1) { Elegir impostores (aleatorio)… } @else { Elegir impostor (aleatorio)… }</span>
+                    <impostor-icon name="detective" />
+                </button>
+                <small>
+                    Si no eliges {{ targetImpostorCount() > 1 ? 'impostores' : 'un impostor' }}, se asignará al azar.
                 </small>
             </div>
             }
@@ -134,12 +166,36 @@
             <h2>Elige la palabra</h2>
             <button type="button" class="modal-close" aria-label="Cerrar" (click)="closePicker()"><impostor-icon name="cross" /></button>
         </div>
-        <input class="picker-search" type="search" placeholder="Buscar palabra…" autocomplete="off"
-            [ngModel]="pickerQuery()" (ngModelChange)="pickerQuery.set($event)">
-        <ul class="picker-list">
-            @for (word of filteredWords(); track word) {
-            <li><button type="button" class="picker-item" [class.picked]="word === selectedWord()"
-                    (click)="pickWord(word)">{{ word }}@if (word === selectedWord()) { <impostor-icon name="check" /> }</button></li>
+        <div class="picker-search-wrap">
+            <input class="picker-search" type="search" placeholder="Buscar palabra, categoría o info…" autocomplete="off"
+                [ngModel]="pickerQuery()" (ngModelChange)="pickerQuery.set($event)">
+            @if (pickerQuery()) {
+            <button type="button" class="btn-clear" (click)="pickerQuery.set('')" aria-label="Borrar búsqueda">
+                <impostor-icon name="cross" />
+            </button>
+            }
+        </div>
+        <ul #wordPickerList class="picker-list">
+            @for (item of filteredWords(); track item.word) {
+            <li>
+                <button type="button" class="picker-item" [class.picked]="item.word === selectedWord()"
+                    (click)="pickWord(item.word)">
+                    <span class="picker-item-main">
+                        <span class="picker-item-word">{{ item.word }}</span>
+                        @if (item.info) {
+                        <span class="picker-item-info">{{ item.info }}</span>
+                        }
+                    </span>
+                    <span class="picker-item-side">
+                        @if (item.category) {
+                        <span class="picker-cat-chip">{{ item.category }}</span>
+                        }
+                        @if (item.word === selectedWord()) {
+                        <impostor-icon name="check" />
+                        }
+                    </span>
+                </button>
+            </li>
             } @empty {
             <li class="picker-empty">No hay palabras que coincidan con «{{ pickerQuery() }}».</li>
             }
@@ -147,6 +203,84 @@
         @if (selectedWord()) {
         <button type="button" class="btn ghost small" (click)="pickWord('')">Quitar palabra elegida</button>
         }
+    </div>
+</div>
+}
+
+@if (hostPlaysHelpOpen()) {
+<div class="picker-backdrop" (click)="hostPlaysHelpOpen.set(false)">
+    <div class="picker-sheet" role="dialog" aria-modal="true" aria-label="Ayuda sobre ¿Quieres jugar?"
+        (click)="$event.stopPropagation()" (keydown.escape)="hostPlaysHelpOpen.set(false)">
+        <div class="picker-head">
+            <h2>¿Quieres jugar?</h2>
+            <button type="button" class="modal-close" aria-label="Cerrar" (click)="hostPlaysHelpOpen.set(false)"><impostor-icon name="cross" /></button>
+        </div>
+        <div class="host-help-body">
+            <p><strong>Activado:</strong> juegas como un participante más. Recibirás tu rol en secreto (palabra o impostor) igual que el resto y las palabras e impostores se sortearán al azar.</p>
+            <p><strong>Desactivado (modo anfitrión):</strong> no participas en la ronda y te encargas de dirigir la partida desde fuera. Al desactivarlo podrás:</p>
+            <ul class="host-help-list">
+                <li><strong>Elegir la palabra exacta</strong> de las categorías seleccionadas o escribir cualquier palabra propia (con pista e info extra opcionales).</li>
+                <li><strong>Elegir quién o quiénes serán los impostores</strong>, o dejar que se asignen al azar (total o parcialmente).</li>
+                <li><strong>Seguir la ronda como observador</strong>, viendo en todo momento la palabra secreta, los impostores y quién empieza hablando.</li>
+            </ul>
+            <p class="host-help-note">Si desactivas esta opción, recuerda que hacen falta al menos <strong>3 jugadores conectados aparte de ti</strong> para empezar la partida.</p>
+        </div>
+        <button type="button" class="btn primary big" (click)="hostPlaysHelpOpen.set(false)">Entendido</button>
+    </div>
+</div>
+}
+
+@if (impostorPickerOpen()) {
+<div class="picker-backdrop" (click)="closeImpostorPicker()">
+    <div class="picker-sheet" role="dialog" aria-modal="true"
+        [attr.aria-label]="targetImpostorCount() > 1 ? 'Elegir impostores' : 'Elegir impostor'"
+        (click)="$event.stopPropagation()" (keydown.escape)="closeImpostorPicker()">
+        <div class="picker-head">
+            <h2>{{ targetImpostorCount() > 1 ? 'Elige los impostores' : 'Elige el impostor' }}</h2>
+            <button type="button" class="modal-close" aria-label="Cerrar" (click)="closeImpostorPicker()"><impostor-icon name="cross" /></button>
+        </div>
+        <p class="picker-sub">
+            <span>{{ selectedImpostorIds().length }} / {{ targetImpostorCount() }} seleccionados</span>
+            <small>Los huecos sin elegir se asignarán al azar.</small>
+        </p>
+        <div class="picker-search-wrap">
+            <input class="picker-search" type="search" placeholder="Buscar jugador…" autocomplete="off"
+                [ngModel]="impostorPickerQuery()" (ngModelChange)="impostorPickerQuery.set($event)">
+            @if (impostorPickerQuery()) {
+            <button type="button" class="btn-clear" (click)="impostorPickerQuery.set('')" aria-label="Borrar búsqueda">
+                <impostor-icon name="cross" />
+            </button>
+            }
+        </div>
+        <ul class="picker-list">
+            @for (player of filteredImpostorPlayers(); track player.id) {
+            <li>
+                <button type="button" class="picker-item" [class.picked]="isImpostorSelected(player.id)"
+                    [disabled]="targetImpostorCount() > 1 && !isImpostorSelected(player.id) && selectedImpostorIds().length >= targetImpostorCount()"
+                    (click)="toggleImpostor(player.id)">
+                    <span class="picker-item-main">
+                        <span class="picker-player-name"><i class="dot"></i>{{ player.name }}</span>
+                    </span>
+                    <span class="picker-item-side">
+                        @if (isImpostorSelected(player.id)) {
+                        <span class="picker-cat-chip picker-cat-chip--impostor">Impostor</span>
+                        <impostor-icon name="check" />
+                        }
+                    </span>
+                </button>
+            </li>
+            } @empty {
+            <li class="picker-empty">No hay jugadores que coincidan con «{{ impostorPickerQuery() }}».</li>
+            }
+        </ul>
+        <div class="picker-actions">
+            @if (selectedImpostorIds().length > 0) {
+            <button type="button" class="btn ghost small" (click)="clearSelectedImpostors()">Dejar al azar</button>
+            }
+            @if (targetImpostorCount() > 1) {
+            <button type="button" class="btn primary" (click)="closeImpostorPicker()">Listo</button>
+            }
+        </div>
     </div>
 </div>
 }

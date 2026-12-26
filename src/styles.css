@@ -930,6 +930,62 @@ textarea::placeholder {
 .config-row > span .icon {
   color: var(--lemon);
 }
+.info-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: none;
+  transition: color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+.config-row > span .info-help-btn .icon {
+  color: inherit;
+  width: 18px;
+  height: 18px;
+}
+.info-help-btn:hover,
+.info-help-btn:focus-visible {
+  color: var(--lemon);
+  background: var(--deep);
+}
+.info-help-btn:active {
+  transform: scale(0.92);
+}
+.host-help-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.host-help-body p {
+  margin: 0;
+}
+.host-help-body strong {
+  color: var(--ink);
+}
+.host-help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.host-help-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 14px;
+}
 .config-row select {
   width: auto;
   max-width: 170px;
@@ -1163,6 +1219,9 @@ textarea::placeholder {
   border-radius: 12px;
   font-size: 14px;
   border-color: var(--deep);
+}
+.exact-word-config .picker-search-wrap input {
+  padding-right: 46px;
 }
 .exact-word-config select {
   appearance: none;
@@ -1791,57 +1850,82 @@ textarea::placeholder {
   inset: 0;
   z-index: 75;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+  padding: 18px 14px;
   background: #03051ad9;
+  overscroll-behavior: contain;
 }
 .picker-sheet {
   width: min(100%, 470px);
-  max-height: 82dvh;
+  max-height: min(82dvh, 640px);
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 18px;
-  border-radius: 28px 28px 16px 16px;
+  border-radius: var(--r-slab);
   background: var(--panel);
   color: var(--ink);
-  animation: picker-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes picker-up {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.55);
+  overscroll-behavior: contain;
 }
 .picker-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 .picker-head h2 {
   font-size: 24px;
+  text-align: left;
+}
+.picker-sub {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lemon);
+}
+.picker-sub small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.picker-search-wrap {
+  position: relative;
 }
 .picker-search {
   font-size: 16px;
+  padding-right: 46px;
+}
+.picker-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 .picker-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 2px 0 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-height: 120px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .picker-item {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  padding: 10px 16px;
+  gap: 12px;
+  min-height: 50px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 14px;
   background: var(--panel-2);
@@ -1849,13 +1933,431 @@ textarea::placeholder {
   font-size: 16px;
   font-weight: 600;
   text-align: left;
+  transition:
+    transform 0.1s ease,
+    background-color 0.14s ease,
+    opacity 0.14s ease;
+}
+.picker-item:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.picker-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .picker-item.picked {
   background: var(--lemon);
   color: var(--deep);
 }
+.picker-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.picker-item-word {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.picker-item-info {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.picker-item.picked .picker-item-info {
+  color: rgba(3, 5, 26, 0.76);
+}
+.picker-item-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.picker-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--deep);
+  color: var(--lemon);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.picker-cat-chip--impostor {
+  background: var(--tomato);
+  color: var(--deep);
+}
+.picker-item.picked .picker-cat-chip--impostor {
+  background: var(--deep);
+  color: var(--tomato);
+}
+.picker-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.picker-item.picked .dot {
+  box-shadow: 0 0 0 2px var(--deep);
+}
+.picker-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.picker-actions .btn.ghost {
+  margin-right: auto;
+}
 .picker-empty {
   padding: 24px 8px;
   text-align: center;
   color: var(--muted);
+}
+
+/* ───────── Transición de inicio de partida ───────── */
+.round-intro-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 106, 85, 0.16), transparent 54%),
+    radial-gradient(circle at 50% 60%, rgba(255, 225, 77, 0.08), transparent 62%),
+    rgba(3, 5, 26, 0.94);
+}
+.round-intro-card {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 24px;
+  text-align: center;
+  border-radius: var(--r-slab);
+  background: var(--panel);
+  border: 2px solid rgba(255, 106, 85, 0.42);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.55);
+}
+.round-intro-eyebrow {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--lemon);
+}
+.round-intro-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tomato);
+  color: var(--deep);
+  font-size: 38px;
+  box-shadow: 0 5px 0 var(--tomato-deep);
+}
+.round-intro-icon .icon {
+  width: 1em;
+  height: 1em;
+}
+.round-intro-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(34px, 10vw, 46px);
+  font-weight: 900;
+  line-height: 0.98;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+.round-intro-bar {
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.round-intro-bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--lemon), var(--tomato));
+  transform-origin: left center;
+}
+.round-intro-meta {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ───────── Animaciones y micro-transiciones (estilo Burkina Quiz) ───────── */
+@keyframes imp-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+@keyframes imp-pop {
+  0% {
+    opacity: 0;
+    scale: 0.86;
+  }
+  70% {
+    scale: 1.04;
+  }
+  100% {
+    opacity: 1;
+    scale: none;
+  }
+}
+@keyframes imp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes imp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes imp-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes imp-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes imp-badge-drop {
+  from {
+    opacity: 0;
+    scale: 0.25;
+    rotate: -20deg;
+  }
+  to {
+    opacity: 1;
+    scale: none;
+    rotate: none;
+  }
+}
+@keyframes imp-modal-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+@keyframes imp-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.word-picker-trigger,
+.stepper button,
+.modal-close {
+  transition:
+    transform 0.1s ease,
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    opacity 0.14s ease;
+}
+.code-slot {
+  transition:
+    transform 0.12s ease,
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+.btn {
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease,
+    background-color 0.14s ease,
+    opacity 0.14s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .view > * {
+    animation: imp-rise 0.35s ease-out backwards;
+  }
+  .view > *:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .view > *:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .view > *:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .view > *:nth-child(5) {
+    animation-delay: 0.2s;
+  }
+  .card > * {
+    animation: imp-fade 0.35s ease-out backwards;
+  }
+  .hero .logo {
+    animation:
+      imp-badge-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards,
+      imp-float 3.2s ease-in-out 0.6s infinite;
+  }
+  .h1-small {
+    animation: imp-pop 0.4s ease-out backwards;
+  }
+  .player-chip {
+    animation: imp-pop 0.28s ease-out backwards;
+  }
+  .cat-chip {
+    animation: imp-pop 0.28s ease-out backwards;
+  }
+  .cat-chip:nth-child(2) {
+    animation-delay: 0.03s;
+  }
+  .cat-chip:nth-child(3) {
+    animation-delay: 0.06s;
+  }
+  .cat-chip:nth-child(4) {
+    animation-delay: 0.09s;
+  }
+  .cat-chip:nth-child(5) {
+    animation-delay: 0.12s;
+  }
+  .cat-chip:nth-child(n + 6) {
+    animation-delay: 0.15s;
+  }
+  .dot:not(.off) {
+    position: relative;
+  }
+  .dot:not(.off)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--green);
+    animation: imp-ping 2s ease-out infinite;
+  }
+  .exact-word-config {
+    animation: imp-rise 0.25s ease-out backwards;
+  }
+  .starter-banner {
+    animation: imp-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .hold-card {
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      transform 0.12s ease;
+  }
+  .hold-card:active {
+    transform: scale(0.99);
+  }
+  .hold-card .lock {
+    animation: imp-float 3s ease-in-out infinite;
+  }
+  .secret-content {
+    transform: scale(0.92);
+    transition:
+      filter 0.14s ease,
+      opacity 0.14s ease,
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hold-card.revealed .secret-content {
+    transform: scale(1);
+  }
+  .reveal-impostor {
+    animation: imp-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .reveal-avatar {
+    animation:
+      imp-badge-drop 0.65s cubic-bezier(0.3, 1.5, 0.5, 1) backwards,
+      imp-float 3s ease-in-out 0.65s infinite;
+  }
+  .reveal-top .who {
+    animation: imp-pop 0.45s 0.15s ease-out backwards;
+  }
+  .word-box .word {
+    animation: imp-pop 0.45s 0.25s ease-out backwards;
+  }
+  .conn-overlay {
+    animation: imp-fade 0.25s ease-out backwards;
+  }
+  .conn-overlay p {
+    animation: imp-pulse 1.6s ease-in-out infinite;
+  }
+  .empty-state .big-emoji {
+    animation: imp-float 3s ease-in-out infinite;
+  }
+  .modal-backdrop,
+  .picker-backdrop {
+    animation: imp-fade 0.18s ease-out backwards;
+  }
+  .modal,
+  .picker-sheet {
+    animation: imp-modal-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .round-intro-stage {
+    animation: imp-fade 0.25s ease-out backwards;
+  }
+  .round-intro-card {
+    animation: imp-modal-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .round-intro-icon {
+    animation: imp-badge-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards;
+  }
+  .round-intro-title {
+    animation: imp-pop 0.4s 0.15s ease-out backwards;
+  }
+  .round-intro-bar i {
+    animation-name: imp-bar-fill;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
 }

@@ -1,11 +1,12 @@
 import { computed, Injectable, signal } from "@angular/core";
 import { io, Socket } from "socket.io-client";
-import { Ack, Phase, RevealData, RolePayload, Room, ToastItem, ToastOptions, ToastTone } from "./game.models";
+import { Ack, Phase, RevealData, RolePayload, Room, RoundIntro, ToastItem, ToastOptions, ToastTone, WordOptionMeta } from "./game.models";
 import type { IconName } from "./icon/icon.component";
 
 const SESSION_KEY = "impostor_session";
 const MAX_TOASTS = 3;
 const TOAST_EXIT_MS = 220;
+const ROUND_INTRO_MS = 2800;
 
 interface ToastTimerState {
   timer?: ReturnType<typeof setTimeout>;
@@ -28,6 +29,9 @@ export class GameService {
   readonly role = signal<RolePayload | null>(null);
   readonly reveal = signal<RevealData | null>(null);
   readonly wordOptions = signal<string[]>([]);
+  readonly wordOptionsMeta = signal<WordOptionMeta[]>([]);
+  readonly selectedImpostorIds = signal<string[]>([]);
+  readonly roundIntro = signal<RoundIntro | null>(null);
   readonly starter = signal<{ name: string; id: string } | null>(null);
   readonly roundStartedAt = signal<number | null>(null);
   readonly now = signal(Date.now());
@@ -48,6 +52,7 @@ export class GameService {
   private rejoinRetry: ReturnType<typeof setTimeout> | undefined;
   private rejoinRequestId = 0;
   private ticker: ReturnType<typeof setInterval> | undefined;
+  private roundIntroTimer: ReturnType<typeof setTimeout> | undefined;
   private everConnected = false;
   private restoringSession = false;
   private intentionalDisconnect = false;
@@ -88,6 +93,9 @@ export class GameService {
         this.me.set(me);
         this.reveal.set(null);
         this.wordOptions.set([]);
+        this.wordOptionsMeta.set([]);
+        this.selectedImpostorIds.set([]);
+        this.clearRoundIntro();
         this.starter.set(null);
         const waiting = room.players.some((player) => player.id === me && player.waiting);
         this.phase.set(waiting ? "waiting" : this.phaseFor(room.phase));
@@ -107,29 +115,41 @@ export class GameService {
         starter,
         starterId,
         startedAt,
+        impostorCount,
       }: {
         phase: string;
         starter?: string;
         starterId?: string;
         startedAt?: number;
+        impostorCount?: number;
       }) => {
+         const prevPhase = this.phase();
          if (phase === "round") {
            this.reveal.set(null);
            this.starter.set(starter && starterId ? { name: starter, id: starterId } : null);
            if (startedAt) this.startTimer(startedAt);
+           if (prevPhase === "lobby") {
+             this.triggerRoundIntro(impostorCount ?? this.room()?.config.impostors ?? 1);
+           }
          } else {
            this.stopTimer();
+           this.clearRoundIntro();
          }
         this.phase.set(this.phaseFor(phase));
         if (phase === "lobby") {
           this.role.set(null);
           this.reveal.set(null);
           this.wordOptions.set([]);
+          this.wordOptionsMeta.set([]);
+          this.selectedImpostorIds.set([]);
           this.starter.set(null);
         }
       },
     );
     this.socket.on("round:started", (role: RolePayload) => {
+      if (this.phase() === "lobby" && !this.roundIntro()) {
+        this.triggerRoundIntro(role.impostors?.length ?? this.room()?.config.impostors ?? 1);
+      }
       this.role.set(role);
       if (role.starter && role.starterId) {
         this.starter.set({ name: role.starter, id: role.starterId });
@@ -141,8 +161,15 @@ export class GameService {
       if (startedAt) this.startTimer(startedAt);
     });
     this.socket.on("word:options", (words: string[]) => this.wordOptions.set(words));
+    this.socket.on("word:optionsMeta", (items: WordOptionMeta[]) =>
+      this.wordOptionsMeta.set(Array.isArray(items) ? items : []),
+    );
+    this.socket.on("impostor:selected", (ids: string[]) =>
+      this.selectedImpostorIds.set(Array.isArray(ids) ? ids : []),
+    );
     this.socket.on("game:over", (data: RevealData) => {
       this.stopTimer();
+      this.clearRoundIntro();
       this.reveal.set(data);
       this.phase.set("gameover");
     });
@@ -209,6 +236,10 @@ export class GameService {
       ? { ...room, config: { ...room.config, ...config } }
       : room);
     this.socket.emit("config:set", config);
+  }
+  setSelectedImpostors(ids: string[]): void {
+    this.selectedImpostorIds.set(ids);
+    this.socket.emit("config:set", { selectedImpostorIds: ids });
   }
   start(): void {
     this.socket.emit("round:start", (res: Ack) => {
@@ -407,6 +438,22 @@ export class GameService {
       this.ticker = undefined;
     }
   }
+  private triggerRoundIntro(impostorCount: number): void {
+    this.clearRoundIntro();
+    const count = Math.max(1, Number(impostorCount) || 1);
+    this.roundIntro.set({ impostorCount: count, durationMs: ROUND_INTRO_MS });
+    this.roundIntroTimer = setTimeout(() => {
+      this.roundIntroTimer = undefined;
+      this.roundIntro.set(null);
+    }, ROUND_INTRO_MS);
+  }
+  private clearRoundIntro(): void {
+    if (this.roundIntroTimer) {
+      clearTimeout(this.roundIntroTimer);
+      this.roundIntroTimer = undefined;
+    }
+    this.roundIntro.set(null);
+  }
   private notifyPlayerChanges(previous: Room, current: Room): void {
     const previousPlayers = new Map(previous.players.map((player) => [player.name, player]));
     const currentPlayers = new Map(current.players.map((player) => [player.name, player]));
@@ -528,6 +575,7 @@ export class GameService {
   }
   private reset(): void {
     this.stopTimer();
+    this.clearRoundIntro();
     this.phase.set("home");
     if (location.search) history.replaceState(null, "", "/");
     this.room.set(null);
@@ -535,6 +583,8 @@ export class GameService {
     this.role.set(null);
     this.reveal.set(null);
     this.wordOptions.set([]);
+    this.wordOptionsMeta.set([]);
+    this.selectedImpostorIds.set([]);
     this.starter.set(null);
   }
 }

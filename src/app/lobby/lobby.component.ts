@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { RoomConfig } from "../game.models";
+import { RoomConfig, WordOptionMeta } from "../game.models";
 import { GameService } from "../game.service";
 import { ConfirmService } from "../confirm/confirm.service";
 import { MoreMenuService } from "../more-menu/more-menu.service";
@@ -18,6 +29,8 @@ export class LobbyComponent implements OnInit {
   readonly game = inject(GameService);
   readonly confirm = inject(ConfirmService);
   readonly menu = inject(MoreMenuService);
+  private readonly injector = inject(Injector);
+  private readonly wordPickerList = viewChild<ElementRef<HTMLUListElement>>("wordPickerList");
   readonly categories = signal<Array<{ key: string; label: string; wordCount: number }>>([]);
   readonly loadingCategories = signal(true);
   readonly selectedWord = signal("");
@@ -25,21 +38,61 @@ export class LobbyComponent implements OnInit {
   readonly customPista = signal("");
   readonly customInfo = signal("");
   readonly exactWord = computed(() => this.selectedWord() || this.manualWord());
-  readonly wordOptions = computed(() => (this.hasSelectedCategory() ? this.game.wordOptions() : []));
+  readonly wordOptionItems = computed<WordOptionMeta[]>(() => {
+    if (!this.hasSelectedCategory()) return [];
+    const meta = this.game.wordOptionsMeta();
+    if (meta.length > 0) return meta;
+    return this.game.wordOptions().map((word) => ({ word, category: "", info: "" }));
+  });
 
   readonly pickerOpen = signal(false);
   readonly pickerQuery = signal("");
-  readonly filteredWords = computed(() => {
+  readonly filteredWords = computed<WordOptionMeta[]>(() => {
     const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const q = norm(this.pickerQuery().trim());
-    const words = this.wordOptions();
-    return q ? words.filter((w) => norm(w).includes(q)) : words;
+    const items = this.wordOptionItems();
+    return q
+      ? items.filter((item) =>
+          norm(item.word).includes(q) ||
+          norm(item.category).includes(q) ||
+          norm(item.info).includes(q),
+        )
+      : items;
+  });
+
+  readonly impostorPickerOpen = signal(false);
+  readonly impostorPickerQuery = signal("");
+  readonly hostPlaysHelpOpen = signal(false);
+  readonly eligibleImpostorPlayers = computed(() => {
+    const room = this.game.room();
+    if (!room) return [];
+    return room.players.filter((p) => p.connected && p.id !== room.hostId);
+  });
+  readonly selectedImpostorIds = computed(() => {
+    const valid = new Set(this.eligibleImpostorPlayers().map((p) => p.id));
+    return this.game.selectedImpostorIds().filter((id) => valid.has(id));
+  });
+  readonly selectedImpostorNames = computed(() => {
+    const byId = new Map(this.eligibleImpostorPlayers().map((p) => [p.id, p.name]));
+    return this.selectedImpostorIds()
+      .map((id) => byId.get(id))
+      .filter((name): name is string => Boolean(name));
+  });
+  readonly targetImpostorCount = computed(() => this.game.room()?.config.impostors ?? 1);
+  readonly filteredImpostorPlayers = computed(() => {
+    const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = norm(this.impostorPickerQuery().trim());
+    const players = this.eligibleImpostorPlayers();
+    return q ? players.filter((p) => norm(p.name).includes(q)) : players;
   });
 
   openPicker(): void {
     if (!this.hasSelectedCategory()) return;
     this.pickerQuery.set("");
     this.pickerOpen.set(true);
+    if (this.selectedWord()) {
+      afterNextRender(() => this.scrollToSelectedWord(), { injector: this.injector });
+    }
   }
   closePicker(): void {
     this.pickerOpen.set(false);
@@ -47,6 +100,51 @@ export class LobbyComponent implements OnInit {
   pickWord(word: string): void {
     this.setSelectedWord(word);
     this.closePicker();
+  }
+  private scrollToSelectedWord(): void {
+    const list = this.wordPickerList()?.nativeElement;
+    if (!list) return;
+    const pickedEl = list.querySelector<HTMLElement>(".picker-item.picked");
+    if (!pickedEl) return;
+    const listRect = list.getBoundingClientRect();
+    const itemRect = pickedEl.getBoundingClientRect();
+    const targetTop =
+      list.scrollTop + (itemRect.top - listRect.top) - (list.clientHeight - itemRect.height) / 2;
+    list.scrollTop = Math.max(0, targetTop);
+  }
+
+  openImpostorPicker(): void {
+    if (this.eligibleImpostorPlayers().length === 0) return;
+    this.impostorPickerQuery.set("");
+    this.impostorPickerOpen.set(true);
+  }
+  closeImpostorPicker(): void {
+    this.impostorPickerOpen.set(false);
+  }
+  isImpostorSelected(playerId: string): boolean {
+    return this.selectedImpostorIds().includes(playerId);
+  }
+  toggleImpostor(playerId: string): void {
+    const limit = this.targetImpostorCount();
+    const current = this.selectedImpostorIds();
+    if (limit <= 1) {
+      if (current.includes(playerId)) {
+        this.game.setSelectedImpostors([]);
+      } else {
+        this.game.setSelectedImpostors([playerId]);
+        this.closeImpostorPicker();
+      }
+      return;
+    }
+    if (current.includes(playerId)) {
+      this.game.setSelectedImpostors(current.filter((id) => id !== playerId));
+    } else if (current.length < limit) {
+      this.game.setSelectedImpostors([...current, playerId]);
+    }
+  }
+  clearSelectedImpostors(): void {
+    this.game.setSelectedImpostors([]);
+    this.closeImpostorPicker();
   }
 
   async ngOnInit(): Promise<void> {
@@ -93,6 +191,8 @@ export class LobbyComponent implements OnInit {
       this.manualWord.set("");
       this.customPista.set("");
       this.customInfo.set("");
+      this.impostorPickerOpen.set(false);
+      this.game.setSelectedImpostors([]);
       this.game.configure({ customWords: "", hostWordFromCatalog: false, customPista: "", customInfo: "" });
     }
   }
